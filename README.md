@@ -4,13 +4,15 @@ The site for a public reference on building software with AI agents. It is meant
 `agents.nayamgrid.com`. Each module page asks one question, shows a run step by step, and gives the
 result and its limits.
 
-> **Status.** Two pages work: the start page with the coverage map, and the first module, the agent loop.
-> Not deployed yet.
+> **Status.** The start page and three subject pages work: agent loop, finding code (RAG), and evals. Not
+> deployed yet.
 
 ## What makes it different from a slide deck
 
 - **Replays of runs.** Visitors step through what a model asked for, what the harness allowed, and what
   came back. The runs are produced by [`ai-harness`](https://github.com/jagadeesh1991/ai-harness).
+- **Measured results.** Tables are generated from the result files of
+  [`agent-patterns`](https://github.com/jagadeesh1991/agent-patterns), and tests check the numbers in the text.
 - **It says what is real.** If a person wrote the model's replies, the page shows that above the replay. A
   test fails if the notice is missing.
 - **Nothing to attack or pay for.** The result is static files. No server code, no API key, no model calls.
@@ -41,6 +43,7 @@ flowchart LR
 | `src/main.rs` | Builds all files; checks links, notices and the content security policy in tests |
 | `src/pages.rs` | The pages and their text |
 | `src/replay.rs` | Reads a replay and renders its steps |
+| `src/results.rs`, `content/results/` | Measured results, copied from `agent-patterns` |
 | `src/plan.rs`, `content/plan.toml` | The coverage map |
 | `static/replay.js` | Step through a replay with buttons or arrow keys |
 | `static/site.css` | The NayamGrid look |

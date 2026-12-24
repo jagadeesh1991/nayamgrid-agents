@@ -13,15 +13,15 @@ modules = [
 
 [[area]]
 name = "Retrieval (RAG)"
-about = "Eight ways to find the right code, compared on the same questions."
+about = "Ways to find the right code, compared on the same questions."
 modules = [
   { id = "B0", name = "No RAG", question = "What is the baseline to beat?", status = "planned" },
-  { id = "B1", name = "Basic RAG", question = "Does it find the right code, and cite it?", status = "planned" },
-  { id = "B2", name = "Code-aware chunks", question = "Does splitting by function help?", status = "planned" },
-  { id = "B3", name = "Hybrid search", question = "Do keywords help when searching for names?", status = "planned" },
-  { id = "B4", name = "Reranking", question = "Is the gain worth the delay?", status = "planned" },
-  { id = "B5", name = "Contextual retrieval", question = "Is the gain worth the indexing cost?", status = "planned" },
-  { id = "B6", name = "Graph RAG", question = "Can it tell what a change will break?", status = "planned" },
+  { id = "B1", name = "Basic RAG", question = "How much of the right code does it find?", status = "done", page = "finding-code.html" },
+  { id = "B2", name = "Code-aware chunks", question = "Does splitting by function help?", status = "done", page = "finding-code.html" },
+  { id = "B3", name = "Hybrid search", question = "Do keywords help when searching for names?", status = "done", page = "finding-code.html" },
+  { id = "B4", name = "Reranking", question = "Is the gain worth the delay?", status = "next" },
+  { id = "B5", name = "Contextual retrieval", question = "Does it help to name the file and type?", status = "done", page = "finding-code.html" },
+  { id = "B6", name = "Graph RAG", question = "Can it tell what a change will break?", status = "done", page = "finding-code.html" },
   { id = "B7", name = "Agentic RAG", question = "Does an agent search better than a fixed pipeline?", status = "planned" },
 ]
 
@@ -60,9 +60,9 @@ modules = [
 name = "Quality and operations"
 about = "How to know whether a change helped."
 modules = [
-  { id = "F1", name = "Eval runner", question = "Is a difference real or noise?", status = "next" },
+  { id = "F1", name = "Eval runner", question = "Is a difference real or noise?", status = "done", page = "evals.html" },
   { id = "F2", name = "LLM judge", question = "How often does it agree with a person?", status = "planned" },
-  { id = "F3", name = "Regression gate", question = "Does it catch a planted regression?", status = "next" },
+  { id = "F3", name = "Regression gate", question = "Does it catch a planted regression?", status = "done", page = "evals.html" },
   { id = "F4", name = "Observability", question = "Where do time and money go?", status = "planned" },
 ]
 

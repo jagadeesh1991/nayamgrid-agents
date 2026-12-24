@@ -5,6 +5,7 @@ use maud::{DOCTYPE, Html, html};
 use crate::{
     plan::{Plan, Status},
     replay::Replay,
+    results::{Kind, Results},
 };
 
 pub const SCRIPTED_NOTE: &str = "The model's replies in this run were written by hand.";
@@ -70,9 +71,10 @@ fn header() -> Html {
                     "NayamGrid" span { "Agents" }
                 }
                 nav aria-label="Main" {
+                    a href="finding-code.html" { "Finding code" }
                     a href="agent-loop.html" { "Agent loop" }
+                    a href="evals.html" { "Evals" }
                     a href="index.html#coverage" { "Coverage" }
-                    a href="index.html#method" { "Method" }
                 }
             }
         }
@@ -115,12 +117,25 @@ pub fn home(plan: &Plan, preview: bool) -> Html {
                 }
             }
         }
+        section.band {
+            div.wrap {
+                h2 { "Measured so far" }
+                div.findings {
+                    p { a href="finding-code.html" { "Cutting code at function boundaries" }
+                        " finds the right function for 68% of descriptions. Fixed windows of lines find 43%." }
+                    p { a href="finding-code.html" { "Merging two searches" }
+                        " is a compromise: it gains 21 points on one kind of question and loses 10 on another." }
+                    p { a href="evals.html" { "A regression gate" }
+                        " blocks a planted bug that costs 16 points, and also blocks results that are too thin to judge." }
+                }
+            }
+        }
         section #coverage {
             div.wrap {
                 h2 { "What it covers" }
                 p.lead {
                     (plan.total()) " modules in " (plan.areas.len()) " areas. "
-                    (plan.count(Status::Done)) " is done and " (plan.count(Status::Next)) " are next. \
+                    (plan.count(Status::Done)) " are done and " (plan.count(Status::Next)) " are next. \
                     A module counts as done when its code, tests, result and page are all there."
                 }
                 div.areas {
@@ -274,6 +289,241 @@ pub fn agent_loop(replay: &Replay, preview: bool) -> Html {
     )
 }
 
+/// What each system adds, in the order of the results.
+const SYSTEMS: &[(&str, &str, &str)] = &[
+    (
+        "basic",
+        "Basic RAG",
+        "Windows of 20 lines, found by embeddings",
+    ),
+    ("code_aware", "Code-aware", "One chunk for each function"),
+    ("keyword", "Keyword", "BM25 instead of embeddings"),
+    ("hybrid", "Hybrid", "Both, merged by rank"),
+    (
+        "contextual",
+        "Contextual",
+        "Adds the file and type name to each chunk",
+    ),
+    (
+        "graph",
+        "Graph",
+        "Looks up callers when asked who uses a function",
+    ),
+];
+
+pub fn finding_code(results: &Results, preview: bool) -> Html {
+    let main = html! {
+        section.intro {
+            div.wrap {
+                h1 { "Finding code" }
+                p.lead {
+                    "Before a model can answer a question about a codebase, something must find the right code. \
+                     This is the retrieval in RAG. Six ways to do it, on 600 questions about ripgrep: "
+                    (thousands(results.corpus.lines)) " lines of Rust."
+                }
+                div.answer {
+                    div {
+                        h2 { "Question" }
+                        p { "Which search finds the right code?" }
+                    }
+                    div {
+                        h2 { "Answer" }
+                        p { "It depends on the question. Cutting the code at function boundaries helps every time." }
+                    }
+                }
+            }
+        }
+        section {
+            div.wrap {
+                h2 { "Share of answers found" }
+                p.lead {
+                    "Each search may fill " (thousands(results.budget_chars)) " characters, about 2,000 tokens. \
+                     200 test questions of each kind. In small print: the 95% interval."
+                }
+                div.scroll tabindex="0" role="region" aria-label="Results" {
+                    table.results {
+                        thead { tr {
+                            th { "Search" } th { "By meaning" } th { "By name" } th { "Who uses it?" }
+                        } }
+                        tbody {
+                            @for (id, name, about) in SYSTEMS {
+                                tr {
+                                    th scope="row" { (name) span { (about) } }
+                                    @for kind in Kind::ALL {
+                                        @let found = results.found(id, kind);
+                                        td.best[results.is_best(id, kind)] data-label=(kind.label()) {
+                                            strong { (percent(found.mean)) "%" }
+                                            " " small { (percent(found.low)) "–" (percent(found.high)) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                p.quiet { "Green: the highest score for that kind of question, or equal to it after rounding." }
+            }
+        }
+        section.band {
+            div.wrap {
+                h2 { "What it means" }
+                div.method {
+                    div {
+                        h3 { "Start with the chunks" }
+                        p { "The first step keeps the model and the limit, and only changes where the code is cut. It \
+                             gains 26 points on meaning and 32 on names." }
+                    }
+                    div {
+                        h3 { "Merging is not free" }
+                        p { "Compared with keywords alone, hybrid search gains 21 points on meaning and loses 10 on usage. \
+                             Half of its list comes from the search that is worse at the question." }
+                    }
+                    div {
+                        h3 { "Use structure for structure" }
+                        p { "\"Who uses this function?\" is a question about calls, not about words. A simple call graph \
+                             finds 97%. No text search passed 82%." }
+                    }
+                    div {
+                        h3 { "So choose by the question" }
+                        p { "No search wins everywhere. The next step is to pick one for each question, by a rule or by \
+                             an agent." }
+                    }
+                }
+            }
+        }
+        section {
+            div.wrap.split.top-aligned {
+                div {
+                    h2 { "How it was measured" }
+                    dl.reasons {
+                        dt { "The answers come from the code" }
+                        dd { "Descriptions are the first sentences of ripgrep's own documentation. Users of a function \
+                              come from rust-analyzer. Nobody chose what counts as right." }
+                        dt { "The documentation was removed before indexing" }
+                        dd { "Otherwise, finding a description would only mean finding the same sentence." }
+                        dt { "Settings were chosen on other questions" }
+                        dd { "300 questions for development, 600 for this table. The basic system also got its best \
+                              chunk size, so that it isn't beaten by a bad setting." }
+                    }
+                }
+                div {
+                    h2 { "Limits" }
+                    ul.limits {
+                        li { "One codebase, with unusually good names and documentation." }
+                        li { "Questions from users are less precise than documentation." }
+                        li { "Usage questions have one fixed form that the graph search looks for. 97% is close to its \
+                              best case." }
+                        li { "One small embedding model that was not trained mainly on code." }
+                        li { "This measures finding, not answering. The effect on a model's answers is not measured." }
+                    }
+                }
+            }
+        }
+    };
+    layout(
+        "Finding code | NayamGrid Agents",
+        "Six ways to find code for a model, compared on 600 questions about ripgrep: chunking, keywords, hybrid search and a call graph.",
+        preview,
+        main,
+    )
+}
+
+pub fn evals(preview: bool) -> Html {
+    let main = html! {
+        section.intro {
+            div.wrap {
+                h1 { "Evals and regression gate" }
+                p.lead {
+                    "A score went from 71% to 74%. Is the new version better, or was it luck? This small Rust library \
+                     answers that, and stops a change that makes things worse."
+                }
+                div.answer {
+                    div {
+                        h2 { "Question" }
+                        p { "Is a difference real, and does the gate catch a planted bug?" }
+                    }
+                    div {
+                        h2 { "Answer" }
+                        p { "Yes. A sabotaged search loses 16 points, and the check fails." }
+                    }
+                }
+            }
+        }
+        section {
+            div.wrap {
+                h2 { "The gate at work" }
+                p.lead {
+                    "A gate that never fails looks the same as a broken one. So the automatic checks also run it on a \
+                     search that no longer splits WalkBuilder into walk and builder."
+                }
+                pre.terminal tabindex="0" { code {
+                    "$ retrieval gate\nkeyword search: pass, change in points +0 (+0 to +0)\n\n\
+                     $ retrieval gate --sabotage\nkeyword search: REGRESSED, change in points -16 (-19 to -13)"
+                } }
+            }
+        }
+        section.band {
+            div.wrap {
+                h2 { "Three verdicts, not two" }
+                div.scroll tabindex="0" role="region" aria-label="Verdicts" {
+                    table {
+                        thead { tr { th { "Verdict" } th { "Meaning" } } }
+                        tbody {
+                            tr { th scope="row" { "Pass" } td { "A drop larger than 2 points is ruled out." } }
+                            tr { th scope="row" { "Regressed" } td { "The score dropped, and chance doesn't explain it. The check fails." } }
+                            tr { th scope="row" { "Unclear" } td { "Too few tasks to tell. The check fails too: otherwise a small eval set approves everything." } }
+                        }
+                    }
+                }
+            }
+        }
+        section {
+            div.wrap.split.top-aligned {
+                div {
+                    h2 { "Decisions worth discussing" }
+                    dl.reasons {
+                        dt { "Compare task by task" }
+                        dd { "Some tasks are hard for every version. Comparing pairs removes that variation, and finds \
+                              differences that two separate intervals hide." }
+                        dt { "Ten runs of one task are not ten tasks" }
+                        dd { "Repeated runs are averaged first. Counting them separately makes the interval much too \
+                              narrow." }
+                        dt { "A missing task is an error" }
+                        dd { "Otherwise a change could pass by not running what it breaks." }
+                    }
+                }
+                div {
+                    h2 { "Limits" }
+                    ul.limits {
+                        li { "The gate guards one search so far, and that search always gives the same result. It has \
+                              not been used on a model whose answers vary." }
+                        li { "The intervals are too narrow below about 20 tasks." }
+                        li { "Nothing corrects for making many comparisons." }
+                        li { "There is no LLM judge yet. It needs a paid model, and labels by a person to check it." }
+                    }
+                }
+            }
+        }
+    };
+    layout(
+        "Evals and regression gate | NayamGrid Agents",
+        "How to tell a real change from noise: paired intervals, a gate with three verdicts, and a planted bug to prove that it works.",
+        preview,
+        main,
+    )
+}
+
+fn percent(share: f64) -> f64 {
+    (100.0 * share).round()
+}
+
+fn thousands(n: usize) -> String {
+    if n < 1000 {
+        return n.to_string();
+    }
+    format!("{},{:03}", thousands(n / 1000), n % 1000)
+}
+
 const GUARANTEES: &[(&str, &str)] = &[
     (
         "A reply that was cut off never runs a tool",
@@ -326,6 +576,28 @@ pub fn not_found() -> Html {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The text of the pages states these numbers.
+    #[test]
+    fn text_matches_the_results() {
+        let results = include_str!("../content/results/retrieval.json");
+        let results = Results::parse(results).unwrap();
+        assert_eq!(results.systems.len(), SYSTEMS.len());
+        let found = |id, kind| percent(results.found(id, kind).mean);
+        assert_eq!(found("basic", Kind::Meaning), 43.0);
+        assert_eq!(found("code_aware", Kind::Meaning), 68.0);
+        assert_eq!(found("keyword", Kind::Usage), 82.0);
+        assert_eq!(found("graph", Kind::Usage), 97.0);
+        // Exactly half a point may be rounded either way.
+        let is_change = |id, kind, points: f64| {
+            (100.0 * results.change(id, kind).mean - points).abs() < 0.5 + 1e-9
+        };
+        assert!(is_change("code_aware", Kind::Meaning, 26.0));
+        assert!(is_change("code_aware", Kind::Name, 32.0));
+        assert!(is_change("hybrid", Kind::Meaning, 21.0));
+        assert!(is_change("hybrid", Kind::Usage, -10.0));
+        assert_eq!(thousands(1_033_762), "1,033,762");
+    }
 
     #[test]
     fn notes_refer_to_calls_in_the_replay() {
