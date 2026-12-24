@@ -1,0 +1,87 @@
+# The coverage map on the home page. Module numbers match docs/PLAN.md in ai-harness.
+# status: "done" (has a page), "next", "planned" or "optional".
+
+[[area]]
+name = "Foundations"
+about = "The loop, structured output, context and cost."
+modules = [
+  { id = "A1", name = "Agent loop", question = "Does it stop, recover and replay correctly?", status = "done", page = "agent-loop.html" },
+  { id = "A2", name = "Structured output", question = "How often is the output valid and correct?", status = "next" },
+  { id = "A3", name = "Context and caching", question = "What share of input cost is saved?", status = "planned" },
+  { id = "A4", name = "Model and effort choice", question = "What is the cheapest setting that still passes?", status = "planned" },
+]
+
+[[area]]
+name = "Retrieval (RAG)"
+about = "Eight ways to find the right code, compared on the same questions."
+modules = [
+  { id = "B0", name = "No RAG", question = "What is the baseline to beat?", status = "planned" },
+  { id = "B1", name = "Basic RAG", question = "Does it find the right code, and cite it?", status = "planned" },
+  { id = "B2", name = "Code-aware chunks", question = "Does splitting by function help?", status = "planned" },
+  { id = "B3", name = "Hybrid search", question = "Do keywords help when searching for names?", status = "planned" },
+  { id = "B4", name = "Reranking", question = "Is the gain worth the delay?", status = "planned" },
+  { id = "B5", name = "Contextual retrieval", question = "Is the gain worth the indexing cost?", status = "planned" },
+  { id = "B6", name = "Graph RAG", question = "Can it tell what a change will break?", status = "planned" },
+  { id = "B7", name = "Agentic RAG", question = "Does an agent search better than a fixed pipeline?", status = "planned" },
+]
+
+[[area]]
+name = "Single agents"
+about = "An agent that edits, builds and tests code."
+modules = [
+  { id = "C1", name = "Coding agent", question = "What share of tasks does it solve?", status = "planned" },
+  { id = "C2", name = "Planning", question = "Does a plan raise the solve rate?", status = "planned" },
+  { id = "C3", name = "Memory", question = "Is a second run cheaper?", status = "planned" },
+  { id = "C4", name = "Long runs", question = "Does it finish after being killed?", status = "planned" },
+  { id = "C5", name = "Human control", question = "Is every change gated?", status = "planned" },
+]
+
+[[area]]
+name = "Several agents"
+about = "Always compared with one agent on the same token budget."
+modules = [
+  { id = "D1", name = "Orchestrator and workers", question = "Is it better than one agent?", status = "planned" },
+  { id = "D2", name = "Writer and reviewer", question = "How many real bugs does the reviewer catch?", status = "planned" },
+  { id = "D3", name = "Best of n", question = "What does each extra attempt add?", status = "planned" },
+  { id = "D4", name = "Specialist reviewers", question = "How many alarms are false?", status = "planned" },
+]
+
+[[area]]
+name = "Protocols"
+about = "Connecting agents to other tools."
+modules = [
+  { id = "E1", name = "MCP server", question = "Does it work in an existing client?", status = "planned" },
+  { id = "E2", name = "MCP client", question = "Are outside tools gated like local ones?", status = "planned" },
+  { id = "E3", name = "Skills", question = "How much context do they save?", status = "planned" },
+  { id = "E4", name = "Agent to agent", question = "Can it work with another vendor's agent?", status = "optional" },
+]
+
+[[area]]
+name = "Quality and operations"
+about = "How to know whether a change helped."
+modules = [
+  { id = "F1", name = "Eval runner", question = "Is a difference real or noise?", status = "next" },
+  { id = "F2", name = "LLM judge", question = "How often does it agree with a person?", status = "planned" },
+  { id = "F3", name = "Regression gate", question = "Does it catch a planted regression?", status = "next" },
+  { id = "F4", name = "Observability", question = "Where do time and money go?", status = "planned" },
+]
+
+[[area]]
+name = "Security"
+about = "What happens when the input is hostile."
+modules = [
+  { id = "G1", name = "Prompt injection tests", question = "How many attacks succeed?", status = "planned" },
+  { id = "G2", name = "Sandboxing", question = "Can a hostile build script get out?", status = "planned" },
+  { id = "G3", name = "Least privilege", question = "What can a hijacked agent still do?", status = "planned" },
+]
+
+[[area]]
+name = "Software factory"
+about = "An issue goes in. A reviewed pull request comes out, and a person merges it."
+modules = [
+  { id = "H1", name = "Triage and spec", question = "Does it ask when it should?", status = "planned" },
+  { id = "H2", name = "Build line", question = "What share of issues is solved, at what cost?", status = "planned" },
+  { id = "H3", name = "Quality gates", question = "Which bugs get past them?", status = "planned" },
+  { id = "H4", name = "Delivery", question = "What share is merged without edits?", status = "planned" },
+  { id = "H5", name = "Feedback", question = "Does the solve rate rise over time?", status = "planned" },
+]
