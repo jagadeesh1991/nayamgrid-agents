@@ -5,11 +5,13 @@
 mod pages;
 mod plan;
 mod replay;
+mod results;
 
 use std::{error::Error, fs, path::Path, process::ExitCode};
 
 use plan::Plan;
 use replay::Replay;
+use results::Results;
 
 const STATIC_FILES: &[(&str, &[u8])] = &[
     ("site.css", include_bytes!("../static/site.css")),
@@ -71,6 +73,7 @@ type File = (&'static str, Vec<u8>);
 fn render(preview: bool) -> Result<Vec<File>, Box<dyn Error>> {
     let plan = Plan::parse(include_str!("../content/plan.toml"))?;
     let agent_loop = Replay::parse(include_str!("../content/replays/agent-loop.json"))?;
+    let retrieval = Results::parse(include_str!("../content/results/retrieval.json"))?;
     let page = |html: maud::Html| html.into_string().into_bytes();
 
     let mut files = vec![
@@ -79,6 +82,11 @@ fn render(preview: bool) -> Result<Vec<File>, Box<dyn Error>> {
             "agent-loop.html",
             page(pages::agent_loop(&agent_loop, preview)),
         ),
+        (
+            "finding-code.html",
+            page(pages::finding_code(&retrieval, preview)),
+        ),
+        ("evals.html", page(pages::evals(preview))),
         ("404.html", page(pages::not_found())),
     ];
     files.extend(
