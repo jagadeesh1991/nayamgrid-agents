@@ -65,7 +65,10 @@ fn header() -> Html {
     html! {
         header.top {
             div.wrap {
-                a.brand href="index.html" { "NayamGrid" span { "Agents" } }
+                a.brand href="index.html" {
+                    img src="favicon.svg" alt="" width="28" height="28";
+                    "NayamGrid" span { "Agents" }
+                }
                 nav aria-label="Main" {
                     a href="agent-loop.html" { "Agent loop" }
                     a href="index.html#coverage" { "Coverage" }

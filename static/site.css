@@ -1,5 +1,5 @@
 /* NayamGrid standard: dark only, Outfit and Inter, 22px cards, 12px controls. */
-@font-face { font-family: Outfit; src: url(fonts/outfit.woff2) format("woff2"); font-weight: 300 600; font-display: swap; }
+@font-face { font-family: Outfit; src: url(fonts/outfit.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
 @font-face { font-family: Inter; src: url(fonts/inter.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
 @font-face { font-family: "Instrument Serif"; src: url(fonts/instrument-serif-italic.woff2) format("woff2"); font-style: italic; font-display: swap; }
 
@@ -32,8 +32,8 @@ code, pre { font: 15px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monos
 
 .top { position: sticky; top: 0; z-index: 2; background: var(--page); border-bottom: 1px solid var(--line); }
 .top .wrap { height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-.brand { font: 500 21px Outfit, system-ui, sans-serif; color: var(--text); text-decoration: none; white-space: nowrap; }
-.brand span { color: var(--quiet); margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 21px Outfit, system-ui, sans-serif; color: var(--text); text-decoration: none; white-space: nowrap; }
+.brand span { color: var(--quiet); font-weight: 500; padding-left: 10px; border-left: 1px solid var(--line); }
 nav { display: flex; gap: 8px; }
 nav a { color: var(--text); text-decoration: none; font-size: 16px; padding: 12px; }
 nav a:hover { color: var(--sky); }
@@ -131,8 +131,9 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   nav { gap: 0; }
   nav a { padding: 12px 6px; font-size: 15px; }
   nav a[href$=method] { display: none; }
-  .brand { font-size: 18px; }
-  .brand span { margin-left: 6px; padding-left: 6px; }
+  .brand { font-size: 17px; gap: 7px; }
+  .brand img { width: 24px; height: 24px; }
+  .brand span { padding-left: 7px; }
   .step { padding: 18px; }
   .step.tool { margin-left: 16px; }
   .areas article { padding: 22px 18px; }
