@@ -7,6 +7,11 @@ use crate::{
     results::{Kind, Results},
 };
 
+/// Who made the projects.
+pub fn author() -> Html {
+    html! { "Built by " a href="https://github.com/jagadeesh1991" rel="author noopener" { "jagadeesh1991 on GitHub" } }
+}
+
 pub struct Project {
     /// The name of its page, without `.html`.
     pub page: &'static str,
@@ -238,6 +243,7 @@ pub fn section(results: &Results) -> String {
         div.wrap {
             h2 { "AI engineering, " em { "measured" } }
             p.lede { "How we build software with AI agents: working code, experiments, and results that include what didn't help." }
+            p.sc-author { (author()) }
             (showcase(results, "https://agents.nayamgrid.com/"))
             p.sc-more {
                 "Next: an agent attack range. "

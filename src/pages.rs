@@ -6,7 +6,7 @@ use crate::{
     plan::{Plan, Status},
     replay::Replay,
     results::{Kind, Results},
-    showcase::{PROJECTS, showcase, visual},
+    showcase::{PROJECTS, author, showcase, visual},
 };
 
 pub const SCRIPTED_NOTE: &str = "The model's replies in this run were written by hand.";
@@ -209,7 +209,7 @@ fn footer() -> Html {
         footer {
             div.wrap {
                 p {
-                    "Built in Rust, with Claude Code. No cookies and no tracking. Code: "
+                    (author()) ", in Rust, with Claude Code. No cookies and no tracking. Code: "
                     a href=(HARNESS) { "harness" } ", "
                     a href=(PATTERNS) { "experiments" } ", "
                     a href="https://github.com/jagadeesh1991/nayamgrid-agents" { "this site" }
@@ -234,6 +234,7 @@ pub fn home(plan: &Plan, results: &Results, preview: bool) -> Html {
                         a.button.main href="#projects" { "See the projects" }
                         a.button href="guardrails.html#try" { "Try one now" }
                     }
+                    p.sc-author { (author()) }
                 }
                 figure.attack {
                     ol {

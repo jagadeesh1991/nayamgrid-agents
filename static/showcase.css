@@ -54,6 +54,8 @@
 .sc-interval .sc-range { stroke: var(--sky); stroke-width: 6; stroke-linecap: round; }
 .sc-interval circle { fill: var(--sky); stroke: var(--foot); stroke-width: 3; }
 .sc-interval text { fill: var(--quiet); font: 15px Inter, system-ui, sans-serif; }
+.sc-author { margin: 20px 0 0; color: var(--quiet); font-size: 16px; }
+.sc-author a { display: inline-block; padding: 10px 0; color: var(--sky); font-weight: 600; text-decoration: none; }
 .sc-more { margin-top: 28px; color: var(--quiet); font-size: 16px; }
 .sc-more a { color: var(--sky); font-weight: 600; text-decoration: none; }
 @media (max-width: 1000px) {
