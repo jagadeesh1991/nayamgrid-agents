@@ -10,6 +10,9 @@ use crate::{
 
 pub const SCRIPTED_NOTE: &str = "The model's replies in this run were written by hand.";
 
+const HARNESS: &str = "https://github.com/jagadeesh1991/rust-agent-harness";
+const PATTERNS: &str = "https://github.com/jagadeesh1991/agent-patterns";
+
 /// Name, description, and the page if it exists.
 const PROJECTS: &[(&str, &str, Option<&str>)] = &[
     (
@@ -125,7 +128,12 @@ fn footer() -> Html {
     html! {
         footer {
             div.wrap {
-                p { "Built in Rust, with Claude Code. No cookies and no tracking." }
+                p {
+                    "Built in Rust, with Claude Code. No cookies and no tracking. Code: "
+                    a href=(HARNESS) { "harness" } ", "
+                    a href=(PATTERNS) { "experiments" } ", "
+                    a href="https://github.com/jagadeesh1991/nayamgrid-agents" { "this site" }
+                }
                 p.strip { "Part of " a href="https://nayamgrid.com" { "NayamGrid" } }
             }
         }
@@ -270,6 +278,7 @@ pub fn agent_loop(replay: &Replay, preview: bool) -> Html {
                      the action happens. This module is that program: about 1,300 lines of Rust on the Claude \
                      Messages API."
                 }
+                p.actions { a.button href=(HARNESS) { "Read the code" } }
                 div.answer {
                     div {
                         h2 { "Question" }
@@ -383,6 +392,7 @@ pub fn finding_code(results: &Results, preview: bool) -> Html {
                      This is the retrieval in RAG. Seven ways to do it, on 600 questions about ripgrep: "
                     (thousands(results.corpus.lines)) " lines of Rust."
                 }
+                p.actions { a.button href={ (PATTERNS) "/blob/HEAD/docs/RETRIEVAL.md" } { "Read the method" } }
                 div.answer {
                     div {
                         h2 { "Question" }
@@ -542,6 +552,7 @@ pub fn mcp_server(preview: bool) -> Html {
                     "Before an agent changes a function, it should know who calls it. This MCP server answers that for \
                      Rust code, and says which answers are sure. It runs on your machine and needs no AI model."
                 }
+                p.actions { a.button href={ (PATTERNS) "/tree/HEAD/crates/code-search-mcp" } { "Read the code" } }
                 div.answer {
                     div {
                         h2 { "Question" }
@@ -643,6 +654,7 @@ pub fn evals(preview: bool) -> Html {
                     "A score went from 71% to 74%. Is the new version better, or was it luck? This small Rust library \
                      answers that, and stops a change that makes things worse."
                 }
+                p.actions { a.button href={ (PATTERNS) "/tree/HEAD/crates/evals" } { "Read the code" } }
                 div.answer {
                     div {
                         h2 { "Question" }
