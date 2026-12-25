@@ -18,9 +18,13 @@ async function start(demo) {
 
   function update() {
     const request = { demo: demo.dataset.demo };
-    // There can't be more tasks that passed than tasks.
-    const [tasks, passed] = ["tasks", "passed"].map((name) => demo.querySelector(`#${name}`));
-    if (tasks) passed.max = tasks.value;
+    // No more tasks can pass or break than there are. A lower `max` also lowers the value.
+    const [tasks, passed, broken, repaired] = ["tasks", "passed", "broken", "repaired"].map((name) => demo.querySelector(`#${name}`));
+    if (tasks) {
+      passed.max = tasks.value;
+      broken.max = Math.min(60, passed.value);
+      repaired.max = Math.min(60, tasks.value - passed.value);
+    }
     for (const input of inputs) {
       request[input.dataset.input] = input.type === "range" ? input.valueAsNumber : input.value;
       const value = demo.querySelector(`[data-value=${input.id}]`);
