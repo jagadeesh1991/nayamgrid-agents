@@ -53,7 +53,7 @@ modules = [
 name = "Protocols"
 about = "Connecting agents to other tools."
 modules = [
-  { id = "E1", name = "MCP server", question = "Does it work in an existing client?", status = "planned" },
+  { id = "E1", name = "MCP server", question = "Is it better than grep?", status = "done", page = "mcp-server.html" },
   { id = "E2", name = "MCP client", question = "Are outside tools gated like local ones?", status = "planned" },
   { id = "E3", name = "Skills", question = "How much context do they save?", status = "planned" },
   { id = "E4", name = "Agent to agent", question = "Can it work with another vendor's agent?", status = "optional" },
