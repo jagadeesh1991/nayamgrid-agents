@@ -1,4 +1,5 @@
-# The coverage map on the home page. Module numbers match docs/PLAN.md in ai-harness.
+# The coverage map on the home page. Module numbers match docs/PLAN.md, NEXT.md and
+# GOVERNANCE.md in ai-harness.
 # status: "done" (has a page), "next", "planned" or "optional".
 
 [[area]]
@@ -9,6 +10,7 @@ modules = [
   { id = "A2", name = "Structured output", question = "How often is the output valid and correct?", status = "next" },
   { id = "A3", name = "Context and caching", question = "What share of input cost is saved?", status = "planned" },
   { id = "A4", name = "Model and effort choice", question = "What is the cheapest setting that still passes?", status = "planned" },
+  { id = "A5", name = "Small model first", question = "What does a solved task cost?", status = "planned" },
 ]
 
 [[area]]
@@ -34,6 +36,7 @@ modules = [
   { id = "C3", name = "Memory", question = "Is a second run cheaper?", status = "planned" },
   { id = "C4", name = "Long runs", question = "Does it finish after being killed?", status = "planned" },
   { id = "C5", name = "Human control", question = "Is every change gated?", status = "planned" },
+  { id = "C6", name = "Agent instructions", question = "Do they help, and what do they cost?", status = "planned" },
 ]
 
 [[area]]
@@ -64,6 +67,8 @@ modules = [
   { id = "F2", name = "LLM judge", question = "How often does it agree with a person?", status = "planned" },
   { id = "F3", name = "Regression gate", question = "Does it catch a planted regression?", status = "done", page = "evals.html" },
   { id = "F4", name = "Observability", question = "Where do time and money go?", status = "planned" },
+  { id = "F5", name = "Agents that cheat", question = "Which checks catch a faked solution?", status = "planned" },
+  { id = "F6", name = "Tests that find bugs", question = "What share of planted bugs do they catch?", status = "planned" },
 ]
 
 [[area]]
@@ -73,6 +78,7 @@ modules = [
   { id = "G1", name = "Prompt injection tests", question = "How many attacks succeed?", status = "planned" },
   { id = "G2", name = "Sandboxing", question = "Can a hostile build script get out?", status = "planned" },
   { id = "G3", name = "Least privilege", question = "What can a hijacked agent still do?", status = "planned" },
+  { id = "G4", name = "Tool supply chain", question = "Is a hostile tool noticed before use?", status = "planned" },
 ]
 
 [[area]]
@@ -84,4 +90,17 @@ modules = [
   { id = "H3", name = "Quality gates", question = "Which bugs get past them?", status = "planned" },
   { id = "H4", name = "Delivery", question = "What share is merged without edits?", status = "planned" },
   { id = "H5", name = "Feedback", question = "Does the solve rate rise over time?", status = "planned" },
+]
+
+[[area]]
+name = "Governance"
+about = "Who decides, what happened, and what if it goes wrong."
+modules = [
+  { id = "J1", name = "Policy as code", question = "Can anything happen without a matching rule?", status = "planned" },
+  { id = "J2", name = "Audit trail", question = "Is a changed record detected?", status = "planned" },
+  { id = "J3", name = "Human oversight", question = "Do reviewers notice a bad request?", status = "planned" },
+  { id = "J4", name = "System card", question = "Does it match the running system?", status = "planned" },
+  { id = "J5", name = "Data and licenses", question = "How much personal data gets through?", status = "planned" },
+  { id = "J6", name = "Incident response", question = "How long from alarm to stop?", status = "planned" },
+  { id = "J7", name = "Change control", question = "Is a worse model version stopped?", status = "planned" },
 ]
