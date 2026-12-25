@@ -111,6 +111,10 @@ fn render(preview: bool) -> Result<Vec<File>, Box<dyn Error>> {
             "guardrails.html",
             page(pages::guardrails(&retrieval, preview)),
         ),
+        (
+            "attack-range.html",
+            page(pages::attack_range(&retrieval, preview)),
+        ),
         ("tracing.html", page(pages::tracing(&retrieval, preview))),
         ("404.html", page(pages::not_found())),
     ];

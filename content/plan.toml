@@ -78,7 +78,7 @@ modules = [
 name = "Security"
 about = "What happens when the input is hostile."
 modules = [
-  { id = "G1", name = "Prompt injection tests", question = "How many attacks succeed?", status = "planned" },
+  { id = "G1", name = "Prompt injection tests", question = "How many attacks succeed?", status = "done", page = "attack-range.html" },
   { id = "G2", name = "Sandboxing", question = "Can a hostile build script get out?", status = "planned" },
   { id = "G3", name = "Least privilege", question = "What can a hijacked agent still do?", status = "planned" },
   { id = "G4", name = "Tool supply chain", question = "Is a hostile tool noticed before use?", status = "planned" },

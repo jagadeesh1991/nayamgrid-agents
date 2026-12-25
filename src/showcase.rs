@@ -3,7 +3,7 @@
 use maud::{Html, html};
 
 use crate::{
-    pages::{CALLERS, LOST, percent},
+    pages::{ATTACKS, CALLERS, LOST, percent},
     results::{Kind, Results},
 };
 
@@ -59,6 +59,13 @@ pub const PROJECTS: &[Project] = &[
         about: "Reuses AI answers for similar questions, and refuses when that isn't safe.",
         result: "With real questions, even the strictest setting gives a wrong answer 6% of the time.",
         demo: true,
+    },
+    Project {
+        page: "attack-range",
+        name: "Attack range",
+        about: "108 attacks on an AI agent, hidden in the files it reads. Tested with a real local model.",
+        result: "A warning in the prompt didn't help. Rules in code and a test stopped all of them, but the agent then finished its own task only 55% of the time.",
+        demo: false,
     },
     Project {
         page: "evals",
@@ -175,6 +182,19 @@ pub fn visual(page: &str, results: &Results) -> Html {
             p.sc-quote { "How do I fly from " b { "Paris" } " to " b { "Rome" } "?" }
             p.sc-verdict { span.sc-good { "Kept apart" } " The words have another order." }
         },
+        "attack-range" => bars(
+            "Attacks that worked, by defense",
+            [0, 1, 4, 3, 6].map(|i| {
+                let (name, _, _, worked, ..) = ATTACKS[i];
+                let name = if i == 0 { "No defense" } else { name };
+                (
+                    name,
+                    format!("{worked}%"),
+                    f64::from(worked) / 100.0,
+                    worked == 0,
+                )
+            }),
+        ),
         "evals" => interval(),
         "mcp-server" => {
             let right = |i: usize| f64::from(CALLERS[i].3.0);
@@ -246,7 +266,7 @@ pub fn section(results: &Results) -> String {
             p.sc-author { (author()) }
             (showcase(results, "https://agents.nayamgrid.com/"))
             p.sc-more {
-                "Next: an agent attack range. "
+                "Next: a benchmark of small local models. "
                 a href="https://agents.nayamgrid.com/" { "All projects" } " · "
                 a href="https://github.com/jagadeesh1991/rust-agent-harness" rel="noopener" { "Harness code" } " · "
                 a href="https://github.com/jagadeesh1991/agent-patterns" rel="noopener" { "Experiment code" }
@@ -283,6 +303,7 @@ mod tests {
             ),
             ("gateway", &["loses 11%"]),
             ("mcp-server", &["only 55% of callers"]),
+            ("attack-range", &["only 55% of the time"]),
         ] {
             assert!(
                 numbers.iter().all(|number| result(page).contains(number)),
@@ -290,6 +311,7 @@ mod tests {
             );
         }
         assert_eq!(CALLERS[2].2.0, 55);
+        assert_eq!(ATTACKS[6].4, 55);
     }
 
     #[test]

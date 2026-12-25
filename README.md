@@ -4,7 +4,7 @@ The site for a public reference on building software with AI agents. It is live 
 [agents.nayamgrid.com](https://agents.nayamgrid.com). Each module page asks one question, shows a run step by step, and gives the
 result and its limits.
 
-> **Status.** The start page and eight subject pages are live: agent loop, code search as an MCP server, LLM gateway, semantic cache, guardrails, tracing,
+> **Status.** The start page and nine subject pages are live: agent loop, attack range, code search as an MCP server, LLM gateway, semantic cache, guardrails, tracing,
 > finding code (RAG), and evals.
 
 ## What makes it different from a slide deck
