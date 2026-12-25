@@ -66,7 +66,7 @@ modules = [
   { id = "F1", name = "Eval runner", question = "Is a difference real or noise?", status = "done", page = "evals.html" },
   { id = "F2", name = "LLM judge", question = "How often does it agree with a person?", status = "planned" },
   { id = "F3", name = "Regression gate", question = "Does it catch a planted regression?", status = "done", page = "evals.html" },
-  { id = "F4", name = "Observability", question = "Where do time and money go?", status = "planned" },
+  { id = "F4", name = "Observability", question = "Where do time and money go?", status = "done", page = "tracing.html" },
   { id = "F5", name = "Agents that cheat", question = "Which checks catch a faked solution?", status = "planned" },
   { id = "F6", name = "Tests that find bugs", question = "What share of planted bugs do they catch?", status = "planned" },
   { id = "F7", name = "LLM gateway", question = "Which requests are lost when a model fails?", status = "done", page = "gateway.html" },

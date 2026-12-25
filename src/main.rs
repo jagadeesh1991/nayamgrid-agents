@@ -91,6 +91,7 @@ fn render(preview: bool) -> Result<Vec<File>, Box<dyn Error>> {
         ("gateway.html", page(pages::gateway(preview))),
         ("semantic-cache.html", page(pages::semantic_cache(preview))),
         ("guardrails.html", page(pages::guardrails(preview))),
+        ("tracing.html", page(pages::tracing(preview))),
         ("404.html", page(pages::not_found())),
     ];
     files.extend(

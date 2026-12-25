@@ -51,6 +51,11 @@ const PROJECTS: &[(&str, &str, Option<&str>)] = &[
         Some("guardrails.html"),
     ),
     (
+        "Tracing",
+        "Reads the record of a run and finds the step that made it fail, slow or expensive.",
+        Some("tracing.html"),
+    ),
+    (
         "Agent attack range",
         "Attacks to run against any agent, with each defense switched on and off.",
         None,
@@ -191,6 +196,9 @@ pub fn home(plan: &Plan, preview: bool) -> Html {
                     p { a href="mcp-server.html" { "Asking for callers" }
                         " through our MCP server gives sure answers that are right 95% of the time. For grep it is 42%, \
                          but grep misses fewer." }
+                    p { a href="tracing.html" { "The last error is often innocent" }
+                        ". A tool that reads the whole record found 98% of planted faults that leave a sign, against 25% for going \
+                         to the last error." }
                     p { a href="guardrails.html" { "Rules hide 95%" }
                         " of keys, cards, phone numbers and the like before a model sees them, but almost no names or \
                          addresses." }
@@ -1185,6 +1193,141 @@ fn the_guardrails_page_shows_the_measured_numbers() {
             "{kind}: {line}"
         );
     }
+}
+
+/// Fault, percent found by reading the last error, and percent found by the explanation.
+const PLANTED: &[(&str, &str, &str)] = &[
+    ("No fault", "9.5", "100.0"),
+    ("API refuses requests", "0.0", "100.0"),
+    ("Process killed in a tool", "100.0", "100.0"),
+    ("Reply cut off", "0.0", "100.0"),
+    ("Same call in a loop", "18.5", "100.0"),
+    ("Tool always fails", "100.0", "100.0"),
+    ("Approval denied", "59.0", "100.0"),
+    ("Cache not reused", "0.0", "100.0"),
+    ("Slow tool", "0.0", "96.5"),
+    ("Slow reply", "0.0", "94.0"),
+    ("Huge tool output", "0.0", "94.0"),
+    ("Slow approval", "0.0", "89.0"),
+    ("API busy, SDK repeats", "0.0", "0.0"),
+    ("Tool returns wrong data", "0.0", "0.0"),
+];
+
+pub fn tracing(preview: bool) -> Html {
+    let main = html! {
+        section.intro {
+            div.wrap {
+                h1 { "Tracing" }
+                p.lead {
+                    "An agent that fails, or takes an hour, leaves hundreds of lines of record. This tool reads them and says \
+                     where time and money went, and which step was the cause."
+                }
+                p.actions { a.button href={ (HARNESS) "/blob/HEAD/docs/TRACES.md#explain-a-run" } { "Read the details" } }
+                div.answer {
+                    div {
+                        h2 { "Question" }
+                        p { "Does a record of the run lead to the cause?" }
+                    }
+                    div {
+                        h2 { "Answer" }
+                        p { "Yes, if the fault leaves a sign: 98% were found. Going to the last error found 25%." }
+                    }
+                }
+            }
+        }
+        section {
+            div.wrap {
+                h2 { "One slow run, explained" }
+                p.lead { "The model was not slow. A person took three minutes to approve a change. This is a simulated run, shown without turns 5 to 13." }
+                pre.terminal tabindex="0" { code { (include_str!("../content/results/explain-example.txt").trim_end()) } }
+            }
+        }
+        section.band {
+            div.wrap {
+                h2 { "Planted faults" }
+                p.lead {
+                    "200 runs for each fault, with harmless trouble mixed in. The right cause, tool and turn had to come first."
+                }
+                div.scroll tabindex="0" role="region" aria-label="Share of planted faults that were found" {
+                    table.results {
+                        thead { tr { th { "Fault" } th { "Reading the last error" } th { "This tool" } } }
+                        tbody {
+                            @for (fault, last, tool) in PLANTED {
+                                tr {
+                                    th scope="row" { (fault) @if *fault == "No fault" { span { "It must stay silent" } } }
+                                    td data-label="Last error" { (last) "%" }
+                                    td data-label="This tool" { strong { (tool) "%" } }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        section {
+            div.wrap.split.top-aligned {
+                div {
+                    h2 { "What it shows" }
+                    dl.reasons {
+                        dt { "Record what failed, too" }
+                        dd { "Before this project, a refused request left no line in the record. It looked like a crash, and was never \
+                              explained correctly. One new line fixed that." }
+                        dt { "The last error is often innocent" }
+                        dd { "Agents make small errors and repair them. In runs without any fault, going to the last error blamed \
+                              something nine times out of ten." }
+                        dt { "Some faults leave no sign" }
+                        dd { "A tool that returns wrong data without an error looks like a good run. Only a check of the result \
+                              finds that." }
+                    }
+                }
+                div {
+                    h2 { "Limits" }
+                    ul.limits {
+                        li { "The model and the tools were simulated. The engine and its record are real." }
+                        li { "I planted the faults and wrote the rules. This shows that the rules survive noise, not that they know \
+                              every fault." }
+                        li { "Steps just above normal are missed. That is where the slow steps lose their points." }
+                        li { "Repeats inside the API library look like a slow reply." }
+                        li { "It also exports to OpenTelemetry, the common format for tracing tools. That was checked against the \
+                              official schema, but not yet in such a tool." }
+                    }
+                }
+            }
+        }
+    };
+    layout(
+        "Tracing: why did the agent fail? | NayamGrid Agents",
+        "A tool that reads the record of an AI agent and finds the cause of a failure, tested on 2,800 runs with planted faults.",
+        preview,
+        main,
+    )
+}
+
+/// The numbers on the page are the ones that were measured.
+#[cfg(test)]
+#[test]
+fn the_tracing_page_shows_the_measured_numbers() {
+    let saved = include_str!("../content/results/planted-faults.txt")
+        .split_once("\nTEST\n")
+        .unwrap()
+        .1;
+    let mut found = [0.0, 0.0];
+    for (fault, last, tool) in PLANTED {
+        let line = saved.lines().find(|line| line.starts_with(fault)).unwrap();
+        let shares: Vec<_> = line
+            .split_whitespace()
+            .filter_map(|word| word.strip_suffix('%'))
+            .collect();
+        assert_eq!([shares[0], shares[2]], [*last, *tool], "{fault}");
+        found[0] += last.parse::<f64>().unwrap();
+        found[1] += tool.parse::<f64>().unwrap();
+    }
+    // The answer at the top: without the runs that have no fault, and the two faults that leave no sign.
+    assert_eq!(
+        [(found[0] - 9.5) / 11.0, (found[1] - 100.0) / 11.0].map(f64::round),
+        [25.0, 98.0]
+    );
+    assert_eq!(PLANTED.len() * 200, 2_800);
 }
 
 pub fn evals(preview: bool) -> Html {
