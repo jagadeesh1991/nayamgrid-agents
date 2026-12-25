@@ -19,7 +19,7 @@ modules = [
   { id = "B1", name = "Basic RAG", question = "How much of the right code does it find?", status = "done", page = "finding-code.html" },
   { id = "B2", name = "Code-aware chunks", question = "Does splitting by function help?", status = "done", page = "finding-code.html" },
   { id = "B3", name = "Hybrid search", question = "Do keywords help when searching for names?", status = "done", page = "finding-code.html" },
-  { id = "B4", name = "Reranking", question = "Is the gain worth the delay?", status = "next" },
+  { id = "B4", name = "Reranking", question = "Is the gain worth the delay?", status = "done", page = "finding-code.html" },
   { id = "B5", name = "Contextual retrieval", question = "Does it help to name the file and type?", status = "done", page = "finding-code.html" },
   { id = "B6", name = "Graph RAG", question = "Can it tell what a change will break?", status = "done", page = "finding-code.html" },
   { id = "B7", name = "Agentic RAG", question = "Does an agent search better than a fixed pipeline?", status = "planned" },
