@@ -194,14 +194,14 @@ pub fn home(plan: &Plan, preview: bool) -> Html {
                     p { a href="finding-code.html" { "Merging two searches" }
                         " is a compromise: it gains 21 points on one kind of question and loses 10 on another." }
                     p { a href="mcp-server.html" { "Asking for callers" }
-                        " through our MCP server gives sure answers that are right 95% of the time. For grep it is 42%, \
-                         but grep misses fewer." }
+                        " through our MCP server gives sure answers that are right 95% of the time, but they cover only 55% of \
+                         the callers. Grep finds nearly all, but only 42% of its answers are right." }
                     p { a href="tracing.html" { "The last error is often innocent" }
-                        ". A tool that reads the whole record found 98% of planted faults that leave a sign, against 25% for going \
-                         to the last error." }
-                    p { a href="guardrails.html" { "Rules hide 95%" }
-                        " of keys, cards, phone numbers and the like before a model sees them, but almost no names or \
-                         addresses." }
+                        ". In simulated runs, a tool that reads the whole record found 98% of the visible faults. We planted them \
+                         ourselves, and it can't see wrong data that causes no error." }
+                    p { a href="guardrails.html" { "Rules hide" }
+                        " 96% of card numbers and 91% of API keys before a model sees them, but only 62% of passwords and \
+                         almost no names or addresses." }
                     p { a href="semantic-cache.html" { "Reusing answers" }
                         " to similar questions is risky: with real questions, even the strictest setting gives a wrong \
                          answer 6% of the time." }
@@ -210,7 +210,7 @@ pub fn home(plan: &Plan, preview: bool) -> Html {
                          55% to 7%." }
                     p { a href="gateway.html" { "A second model" }
                         " saves no requests when the first one goes silent, unless the gateway also stops asking the \
-                         silent one. Simulated." }
+                         silent one. If both are down for a minute, it still loses 11%. Simulated." }
                     p { a href="gateway.html" { "Setting money aside" }
                         " before each call keeps 100 programs within a budget that they otherwise overspend by 15%. \
                          Simulated." }
@@ -598,7 +598,8 @@ pub fn mcp_server(preview: bool) -> Html {
                     }
                     div {
                         h2 { "Answer" }
-                        p { "Its sure answers are right 95% of the time, against 42% for grep. But grep misses fewer." }
+                        p { "Only in part. Its sure answers are right 95% of the time, but cover 55% of the callers. Grep finds nearly \
+                             all, but 42% of its answers are right." }
                     }
                 }
             }
@@ -732,7 +733,8 @@ pub fn gateway(preview: bool) -> Html {
                     }
                     div {
                         h2 { "Answer" }
-                        p { "A second model, and knowing when to stop asking the first. Retries alone hardly help." }
+                        p { "A second model, and knowing when to stop asking the first. Retries alone hardly help. If both models \
+                             are down, requests are still lost." }
                     }
                 }
             }
@@ -1085,7 +1087,8 @@ pub fn guardrails(preview: bool) -> Html {
                     }
                     div {
                         h2 { "Answer" }
-                        p { "Names and addresses, almost always. Where a rule exists, 95% of the values were hidden." }
+                        p { "Names and addresses, almost always, and 38% of passwords. Over all kinds with a rule, 95% of the values \
+                             were hidden, but most of them are phone numbers and email addresses." }
                     }
                 }
             }
@@ -1230,7 +1233,8 @@ pub fn tracing(preview: bool) -> Html {
                     }
                     div {
                         h2 { "Answer" }
-                        p { "Yes, if the fault leaves a sign: 98% were found. Going to the last error found 25%." }
+                        p { "Yes, if the fault leaves a sign: 98% were found, in simulated runs with faults that we planted. Wrong data \
+                             without an error stays invisible." }
                     }
                 }
             }
@@ -1504,6 +1508,21 @@ mod tests {
             assert!(results.change("reranked", kind).low < 0.0);
         }
         assert_eq!(thousands(1_033_762), "1,033,762");
+    }
+
+    /// The start page rounds these numbers, and names the weakness next to each strength.
+    #[test]
+    fn findings_match_the_results() {
+        let saved = include_str!("../content/results/guardrails.txt")
+            .split_once("\nTEST\n")
+            .unwrap()
+            .1;
+        assert!(saved.contains("api_key: 49 of 54 hidden, 90.7%"));
+        assert!(saved.contains("password: 29 of 47 hidden, 61.7%"));
+        let card = HIDDEN.iter().find(|row| row.1 == "CARD").unwrap();
+        assert_eq!(card.3, "96.3");
+        let both_down = LOST.last().unwrap().2.last().unwrap();
+        assert_eq!(*both_down, "11.00");
     }
 
     #[test]
