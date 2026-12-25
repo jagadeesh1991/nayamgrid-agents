@@ -10,6 +10,45 @@ use crate::{
 
 pub const SCRIPTED_NOTE: &str = "The model's replies in this run were written by hand.";
 
+/// Name, description, and the page if it exists.
+const PROJECTS: &[(&str, &str, Option<&str>)] = &[
+    (
+        "Agent harness",
+        "Runs an agent on the Claude API with approvals, limits, retries and a full record.",
+        Some("agent-loop.html"),
+    ),
+    (
+        "Code search experiment",
+        "Seven searches compared on 600 questions about ripgrep.",
+        Some("finding-code.html"),
+    ),
+    (
+        "Evals and regression gate",
+        "Tells a real change from noise, and stops one that makes things worse.",
+        Some("evals.html"),
+    ),
+    (
+        "Code search for assistants",
+        "The best searches as an MCP server that anyone can add to a coding agent.",
+        None,
+    ),
+    (
+        "Agent attack range",
+        "Attacks to run against any agent, with each defense switched on and off.",
+        None,
+    ),
+    (
+        "Upgrade agent",
+        "Raises a dependency, then repairs the code until it builds and passes its tests.",
+        None,
+    ),
+    (
+        "Software factory",
+        "Turns an issue into a reviewed pull request. A person merges it.",
+        None,
+    ),
+];
+
 /// Comments on the calls of the agent-loop replay.
 const AGENT_LOOP_NOTES: &[(&str, &str)] = &[
     (
@@ -74,6 +113,7 @@ fn header() -> Html {
                     a href="finding-code.html" { "Finding code" }
                     a href="agent-loop.html" { "Agent loop" }
                     a href="evals.html" { "Evals" }
+                    a href="index.html#projects" { "Projects" }
                     a href="index.html#coverage" { "Coverage" }
                 }
             }
@@ -130,12 +170,26 @@ pub fn home(plan: &Plan, preview: bool) -> Html {
                 }
             }
         }
-        section #coverage {
+        section #projects {
+            div.wrap {
+                h2 { "Projects" }
+                div.projects {
+                    @for (name, about, page) in PROJECTS {
+                        article {
+                            h3 { @if let Some(page) = page { a href=(page) { (name) } } @else { (name) } }
+                            p { (about) }
+                            span.badge.done[page.is_some()] { @if page.is_some() { "Works" } @else { "Planned" } }
+                        }
+                    }
+                }
+            }
+        }
+        section.band #coverage {
             div.wrap {
                 h2 { "What it covers" }
                 p.lead {
                     (plan.total()) " modules in " (plan.areas.len()) " areas. "
-                    (plan.count(Status::Done)) " are done and " (plan.count(Status::Next)) " are next. \
+                    "Done: " (plan.count(Status::Done)) ". Next: " (plan.count(Status::Next)) ". \
                     A module counts as done when its code, tests, result and page are all there."
                 }
                 div.areas {
@@ -167,7 +221,7 @@ pub fn home(plan: &Plan, preview: bool) -> Html {
                 }
             }
         }
-        section.band #method {
+        section #method {
             div.wrap {
                 h2 { "How results are made" }
                 div.method {
@@ -305,6 +359,11 @@ const SYSTEMS: &[(&str, &str, &str)] = &[
         "Adds the file and type name to each chunk",
     ),
     (
+        "reranked",
+        "Reranked",
+        "A second model puts the best 30 results in order",
+    ),
+    (
         "graph",
         "Graph",
         "Looks up callers when asked who uses a function",
@@ -318,7 +377,7 @@ pub fn finding_code(results: &Results, preview: bool) -> Html {
                 h1 { "Finding code" }
                 p.lead {
                     "Before a model can answer a question about a codebase, something must find the right code. \
-                     This is the retrieval in RAG. Six ways to do it, on 600 questions about ripgrep: "
+                     This is the retrieval in RAG. Seven ways to do it, on 600 questions about ripgrep: "
                     (thousands(results.corpus.lines)) " lines of Rust."
                 }
                 div.answer {
@@ -384,6 +443,11 @@ pub fn finding_code(results: &Results, preview: bool) -> Html {
                              finds 97%. No text search passed 82%." }
                     }
                     div {
+                        h3 { "Reranking did not pay off" }
+                        p { "A general reranking model shows no clear gain on meaning or usage, and takes about 0.6 \
+                             seconds per question on 4 CPU cores. One trained on code may do better." }
+                    }
+                    div {
                         h3 { "So choose by the question" }
                         p { "No search wins everywhere. The next step is to pick one for each question, by a rule or by \
                              an agent." }
@@ -413,7 +477,7 @@ pub fn finding_code(results: &Results, preview: bool) -> Html {
                         li { "Questions from users are less precise than documentation." }
                         li { "Usage questions have one fixed form that the graph search looks for. 97% is close to its \
                               best case." }
-                        li { "One small embedding model that was not trained mainly on code." }
+                        li { "Small, general models that were not trained mainly on code." }
                         li { "This measures finding, not answering. The effect on a model's answers is not measured." }
                     }
                 }
@@ -422,7 +486,7 @@ pub fn finding_code(results: &Results, preview: bool) -> Html {
     };
     layout(
         "Finding code | NayamGrid Agents",
-        "Six ways to find code for a model, compared on 600 questions about ripgrep: chunking, keywords, hybrid search and a call graph.",
+        "Seven ways to find code for a model, compared on 600 questions about ripgrep: chunking, keywords, hybrid search and a call graph.",
         preview,
         main,
     )
@@ -596,6 +660,10 @@ mod tests {
         assert!(is_change("code_aware", Kind::Name, 32.0));
         assert!(is_change("hybrid", Kind::Meaning, 21.0));
         assert!(is_change("hybrid", Kind::Usage, -10.0));
+        // "No clear gain": the interval includes zero.
+        for kind in [Kind::Meaning, Kind::Usage] {
+            assert!(results.change("reranked", kind).low < 0.0);
+        }
         assert_eq!(thousands(1_033_762), "1,033,762");
     }
 

@@ -83,6 +83,11 @@ Then open **Actions > Deploy > Run workflow**. Choose `preview` for `agents-dev.
 and run it again with `production`. The first run creates the address. To undo a release, run the workflow
 from an earlier version, or choose the earlier version in Cloudflare.
 
+## Link from the NayamGrid home page
+
+[`docs/home-section.html`](docs/home-section.html) is a section for `nayamgrid.com` in its own style. Add it to the home page's
+repository only when this site is live.
+
 ## License
 
 [MIT](LICENSE). The fonts in `static/fonts` have their own license, the SIL Open Font License, next to them.
