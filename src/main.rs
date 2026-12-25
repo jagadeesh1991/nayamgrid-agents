@@ -87,6 +87,7 @@ fn render(preview: bool) -> Result<Vec<File>, Box<dyn Error>> {
             page(pages::finding_code(&retrieval, preview)),
         ),
         ("evals.html", page(pages::evals(preview))),
+        ("mcp-server.html", page(pages::mcp_server(preview))),
         ("404.html", page(pages::not_found())),
     ];
     files.extend(

@@ -29,8 +29,8 @@ const PROJECTS: &[(&str, &str, Option<&str>)] = &[
     ),
     (
         "Code search for assistants",
-        "The best searches as an MCP server that anyone can add to a coding agent.",
-        None,
+        "An MCP server that lets a coding agent find Rust code and the callers of a function.",
+        Some("mcp-server.html"),
     ),
     (
         "Agent attack range",
@@ -165,6 +165,9 @@ pub fn home(plan: &Plan, preview: bool) -> Html {
                         " finds the right function for 68% of descriptions. Fixed windows of lines find 43%." }
                     p { a href="finding-code.html" { "Merging two searches" }
                         " is a compromise: it gains 21 points on one kind of question and loses 10 on another." }
+                    p { a href="mcp-server.html" { "Asking for callers" }
+                        " through our MCP server gives sure answers that are right 95% of the time. For grep it is 42%, \
+                         but grep misses fewer." }
                     p { a href="evals.html" { "A regression gate" }
                         " blocks a planted bug that costs 16 points, and also blocks results that are too thin to judge." }
                 }
@@ -487,6 +490,145 @@ pub fn finding_code(results: &Results, preview: bool) -> Html {
     layout(
         "Finding code | NayamGrid Agents",
         "Seven ways to find code for a model, compared on 600 questions about ripgrep: chunking, keywords, hybrid search and a call graph.",
+        preview,
+        main,
+    )
+}
+
+/// Percent, and the ends of its 95% interval.
+type Share = (u8, u8, u8);
+/// Ways to find the callers of a function: callers found and answers right in percent, each with its
+/// interval, and the number of questions that got an answer. From `results/callers.txt` in
+/// agent-patterns.
+const CALLERS: &[(&str, &str, Share, Share, u8)] = &[
+    (
+        "grep, full name",
+        "Glob::new",
+        (24, 18, 30),
+        (88, 80, 95),
+        48,
+    ),
+    ("grep, short name", "new", (100, 98, 100), (42, 36, 47), 199),
+    (
+        "find_callers, sure",
+        "The type is known",
+        (55, 48, 62),
+        (95, 92, 98),
+        116,
+    ),
+    (
+        "find_callers, all",
+        "Sure and possible",
+        (94, 91, 97),
+        (68, 63, 73),
+        190,
+    ),
+];
+
+pub fn mcp_server(preview: bool) -> Html {
+    let best = |of: fn(&(&str, &str, Share, Share, u8)) -> u8| CALLERS.iter().map(of).max();
+    let cell = |label: &str, share: Share, best: Option<u8>| {
+        html! {
+            td.best[Some(share.0) == best] data-label=(label) {
+                strong { (share.0) "%" } " " small { (share.1) "–" (share.2) }
+            }
+        }
+    };
+    let main = html! {
+        section.intro {
+            div.wrap {
+                h1 { "Code search for coding agents" }
+                p.lead {
+                    "Before an agent changes a function, it should know who calls it. This MCP server answers that for \
+                     Rust code, and says which answers are sure. It runs on your machine and needs no AI model."
+                }
+                div.answer {
+                    div {
+                        h2 { "Question" }
+                        p { "Is it better than letting the agent use grep?" }
+                    }
+                    div {
+                        h2 { "Answer" }
+                        p { "Its sure answers are right 95% of the time, against 42% for grep. But grep misses fewer." }
+                    }
+                }
+            }
+        }
+        section {
+            div.wrap {
+                h2 { "Compared with grep" }
+                p.lead {
+                    "200 questions such as \u{201c}Which functions use WalkBuilder::hidden?\u{201d} about ripgrep and its \
+                     libraries. The true answers come from rust-analyzer. Small numbers: 95% interval."
+                }
+                div.scroll tabindex="0" role="region" aria-label="Comparison with grep" {
+                    table.results {
+                        thead { tr {
+                            th { "Way" } th { "Callers found" } th { "Answers right" } th { "Questions answered" }
+                        } }
+                        tbody {
+                            @for (name, about, found, right, answered) in CALLERS {
+                                tr {
+                                    th scope="row" { (name) span { (about) } }
+                                    (cell("Callers found", *found, best(|w| w.2.0)))
+                                    (cell("Answers right", *right, best(|w| w.3.0)))
+                                    td data-label="Questions answered" { (answered) }
+                                }
+                            }
+                        }
+                    }
+                }
+                p.quiet { "Green: the highest share. Answers right counts only questions that got an answer." }
+            }
+        }
+        section.band {
+            div.wrap {
+                h2 { "What the agent sees" }
+                pre.terminal tabindex="0" { code {
+                    "find_callers  WalkBuilder::hidden\n\n\
+                     Defined: ignore-0.4.25/src/walk.rs:801-804 WalkBuilder::hidden\n\n\
+                     Callers (1):\n\
+                     ignore-0.4.25/src/walk.rs:789-796 WalkBuilder::standard_filters\n\n\
+                     Possible callers: `x.name()` where the type of `x` is not known here. Check them (1):\n\
+                     ripgrep-15.1.0/crates/core/flags/hiargs.rs:874-918 HiArgs::walk_builder"
+                } }
+            }
+        }
+        section {
+            div.wrap.split.top-aligned {
+                div {
+                    h2 { "Decisions worth discussing" }
+                    dl.reasons {
+                        dt { "Sure and possible are separate" }
+                        dd { "One mixed list would hide that a third of it is wrong. The agent can act on the first \
+                              group and check the second." }
+                        dt { "The first version failed" }
+                        dd { "It called only Type::name() sure, and found 5% of callers in development. Two clues \
+                              raised that to 57%: self.name() gives the type away, and some names exist only once." }
+                        dt { "It parses, it doesn't compile" }
+                        dd { "rust-analyzer knows every type, but must analyze the project and its dependencies first. \
+                              This server also works on code that doesn't build." }
+                        dt { "Two tools, both read-only" }
+                        dd { "Every tool costs space in the context, and coding agents can already read files." }
+                    }
+                }
+                div {
+                    h2 { "Limits" }
+                    ul.limits {
+                        li { "Nobody has measured yet whether an agent solves tasks better with it. That needs a model." }
+                        li { "It misses 6% of callers: calls inside macros, and functions passed as values. When a \
+                              missed caller is expensive, use grep or the compiler too." }
+                        li { "One codebase, and only Rust. Test code is left out." }
+                        li { "Code can contain instructions meant for the agent. The server warns the client, but \
+                              doesn't filter them." }
+                    }
+                }
+            }
+        }
+    };
+    layout(
+        "Code search for coding agents (MCP server) | NayamGrid Agents",
+        "An MCP server that finds Rust code and the callers of a function, compared with grep on 200 questions.",
         preview,
         main,
     )
