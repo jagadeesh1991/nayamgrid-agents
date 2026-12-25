@@ -36,6 +36,11 @@ const PROJECTS: &[(&str, &str, Option<&str>)] = &[
         Some("mcp-server.html"),
     ),
     (
+        "LLM gateway",
+        "Keeps programs working when an AI model fails, and keeps each team within its budget.",
+        Some("gateway.html"),
+    ),
+    (
         "Agent attack range",
         "Attacks to run against any agent, with each defense switched on and off.",
         None,
@@ -176,6 +181,12 @@ pub fn home(plan: &Plan, preview: bool) -> Html {
                     p { a href="mcp-server.html" { "Asking for callers" }
                         " through our MCP server gives sure answers that are right 95% of the time. For grep it is 42%, \
                          but grep misses fewer." }
+                    p { a href="gateway.html" { "A second model" }
+                        " saves no requests when the first one goes silent, unless the gateway also stops asking the \
+                         silent one. Simulated." }
+                    p { a href="gateway.html" { "Setting money aside" }
+                        " before each call keeps 100 programs within a budget that they otherwise overspend by 15%. \
+                         Simulated." }
                     p { a href="evals.html" { "A regression gate" }
                         " blocks a planted bug that costs 16 points, and also blocks results that are too thin to judge." }
                 }
@@ -643,6 +654,192 @@ pub fn mcp_server(preview: bool) -> Html {
         preview,
         main,
     )
+}
+
+/// Requests lost in percent, for each way to handle failures. From `gateway.txt`; a test compares them.
+const LOST: &[(&str, &str, [&str; 4])] = &[
+    (
+        "One try",
+        "What a simple program does",
+        ["21.58", "21.58", "51.04", "11.82"],
+    ),
+    (
+        "Retries",
+        "Up to three tries, with growing waits",
+        ["19.88", "13.29", "50.83", "9.89"],
+    ),
+    (
+        "Retries, second model",
+        "Then the same with another model",
+        ["0.00", "13.23", "0.00", "9.76"],
+    ),
+    (
+        "All, with pause",
+        "Also leaves a failing model alone for 20 seconds",
+        ["0.00", "0.00", "0.00", "11.00"],
+    ),
+];
+
+/// The scenario, and its name in `gateway.txt`.
+const FAULTS: [(&str, &str); 4] = [
+    ("Errors", "Errors for 2 minutes"),
+    ("Silence", "Silence for 2 minutes"),
+    ("Rate limit", "Rate limit at half the traffic"),
+    ("Both down", "Both models down for 1 minute"),
+];
+
+pub fn gateway(preview: bool) -> Html {
+    let main = html! {
+        section.intro {
+            div.wrap {
+                h1 { "LLM gateway" }
+                p.lead {
+                    "AI models have outages, limits and bills. This gateway sits between your programs and the Claude \
+                     API. It repeats failed calls, switches to another model, and stops a team at its budget."
+                }
+                p.actions { a.button href={ (PATTERNS) "/tree/HEAD/crates/gateway" } { "Read the code" } }
+                div.answer {
+                    div {
+                        h2 { "Question" }
+                        p { "What really keeps requests from getting lost?" }
+                    }
+                    div {
+                        h2 { "Answer" }
+                        p { "A second model, and knowing when to stop asking the first. Retries alone hardly help." }
+                    }
+                }
+            }
+        }
+        section {
+            div.wrap {
+                h2 { "Requests lost" }
+                p.lead {
+                    "A simulation: 6,000 requests in ten minutes against an API that fails on purpose. Mean of ten \
+                     runs. No real API was called."
+                }
+                div.scroll tabindex="0" role="region" aria-label="Requests lost" {
+                    table.results {
+                        thead { tr { th { "Way" } @for (fault, _) in FAULTS { th { (fault) } } } }
+                        tbody {
+                            @for (name, about, lost) in LOST {
+                                tr {
+                                    th scope="row" { (name) span { (about) } }
+                                    @for (column, value) in lost.iter().enumerate() {
+                                        @let least = LOST.iter().map(|way| way.2[column]).min_by(|a, b| {
+                                            a.parse::<f64>().unwrap().total_cmp(&b.parse().unwrap())
+                                        });
+                                        td.best[least == Some(value)] data-label=(FAULTS[column].0) {
+                                            strong { (value) "%" }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                p.quiet { "Green: the fewest lost. Errors and silence hit the first model for 2 of the 10 minutes. The \
+                           rate limit accepts half of the traffic. Both models are down for 1 minute." }
+            }
+        }
+        section.band {
+            div.wrap.split.top-aligned {
+                div {
+                    h2 { "What it shows" }
+                    dl.reasons {
+                        dt { "Silence is worse than errors" }
+                        dd { "Three tries that each wait 20 seconds use up the minute a request has. The second model \
+                              is never asked, so adding it saves nothing. Pausing the silent model does." }
+                        dt { "Pausing has a price" }
+                        dd { "When both models are down, the pause loses 11.00% instead of 9.76%, because the gateway \
+                              notices the recovery later." }
+                        dt { "It also spares the API" }
+                        dd { "Under the rate limit, the pause halves the calls per request, from 2.93 to 1.48." }
+                    }
+                }
+                div {
+                    h2 { "A budget that holds" }
+                    dl.reasons {
+                        dt { "Checking first is not enough" }
+                        dd { "100 programs share $20. If each one checks the balance, calls, and then adds its price, \
+                              they spend $23.01: calls that are already running can't be stopped." }
+                        dt { "Setting money aside is" }
+                        dd { "The gateway first sets aside the most a call can cost. It spends $19.90. If it can't \
+                              tell that amount, for example for a web search, it refuses the request." }
+                    }
+                }
+            }
+        }
+        section {
+            div.wrap.split.top-aligned {
+                div {
+                    h2 { "Decisions worth discussing" }
+                    dl.reasons {
+                        dt { "The simulation found a bug" }
+                        dd { "The first version paused a model after five failures in a row. Errors come at once and \
+                              answers take seconds, so a busy, healthy model was shut out. Now failures are compared \
+                              with the calls that were started, and a test repeats the case." }
+                        dt { "No answer counts as spent" }
+                        dd { "After a timeout, the API may have done the work and billed it. The gateway counts the \
+                              full amount instead of hoping." }
+                        dt { "It speaks the Claude API" }
+                        dd { "Programs only change the address and the key. Errors tell their SDK not to retry again." }
+                        dt { "Time is virtual" }
+                        dd { "The simulation runs the real gateway code with a clock that skips the waiting. All 200 \
+                              runs of ten minutes take seconds, and give the same numbers every time." }
+                    }
+                }
+                div {
+                    h2 { "Limits" }
+                    ul.limits {
+                        li { "The failures are invented. How often real models fail, and how, was not measured." }
+                        li { "No streaming, images, documents or beta features yet. It refuses them." }
+                        li { "Balances are kept in memory. A restart sets them back to zero." }
+                        li { "Prices are part of the program and must be updated when they change." }
+                        li { "All models come from one provider. If the whole provider is down, nothing helps." }
+                    }
+                }
+            }
+        }
+    };
+    layout(
+        "LLM gateway: retries, fallback and budgets | NayamGrid Agents",
+        "A gateway in Rust for the Claude API, tested against simulated outages: requests lost and budgets kept.",
+        preview,
+        main,
+    )
+}
+
+/// The numbers on the page are the ones that were measured.
+#[cfg(test)]
+#[test]
+fn the_gateway_page_shows_the_measured_numbers() {
+    let saved = include_str!("../content/results/gateway.txt");
+    for (column, (_, scenario)) in FAULTS.iter().enumerate() {
+        let table = saved.split_once(&format!("\n{scenario} ")).unwrap().1;
+        for (name, _, lost) in LOST {
+            let line = table
+                .lines()
+                .find(|line| line.trim_start().starts_with(&format!("{name}  ")))
+                .unwrap();
+            assert!(
+                line.contains(&format!(" {}% (", lost[column])),
+                "{scenario}, {name}: {line}"
+            );
+        }
+    }
+    let page = gateway(false).into_string();
+    for (name, dollars) in [
+        ("Check, call, then count", "23.01"),
+        ("Set aside first", "19.90"),
+    ] {
+        assert!(
+            saved
+                .lines()
+                .any(|line| line.contains(name) && line.contains(&format!(" {dollars} (")))
+        );
+        assert!(page.contains(&format!("${dollars}")));
+    }
+    assert!(saved.contains(" 2.93 ") && saved.contains(" 1.48 "));
 }
 
 pub fn evals(preview: bool) -> Html {
