@@ -41,6 +41,11 @@ const PROJECTS: &[(&str, &str, Option<&str>)] = &[
         Some("gateway.html"),
     ),
     (
+        "Semantic cache",
+        "Reuses answers to similar questions, and shows how often that goes wrong.",
+        Some("semantic-cache.html"),
+    ),
+    (
         "Agent attack range",
         "Attacks to run against any agent, with each defense switched on and off.",
         None,
@@ -181,6 +186,12 @@ pub fn home(plan: &Plan, preview: bool) -> Html {
                     p { a href="mcp-server.html" { "Asking for callers" }
                         " through our MCP server gives sure answers that are right 95% of the time. For grep it is 42%, \
                          but grep misses fewer." }
+                    p { a href="semantic-cache.html" { "Reusing answers" }
+                        " to similar questions is risky: with real questions, even the strictest setting gives a wrong \
+                         answer 6% of the time." }
+                    p { a href="semantic-cache.html" { "A check of the words" }
+                        " catches what the vectors miss: for sentences with swapped words, it cuts wrong answers from \
+                         55% to 7%." }
                     p { a href="gateway.html" { "A second model" }
                         " saves no requests when the first one goes silent, unless the gateway also stops asking the \
                          silent one. Simulated." }
@@ -840,6 +851,181 @@ fn the_gateway_page_shows_the_measured_numbers() {
         assert!(page.contains(&format!("${dollars}")));
     }
     assert!(saved.contains(" 2.93 ") && saved.contains(" 1.48 "));
+}
+
+/// Setting, explanation, its name in `semantic-cache.txt`, and in percent: reused and wrong for Quora, then for PAWS.
+const REUSE: &[(&str, &str, &str, bool, [&str; 4])] = &[
+    (
+        "Loose",
+        "Similarity 0.90",
+        "Similarity 0.90",
+        false,
+        ["41.7", "21.2", "94.9", "54.7"],
+    ),
+    (
+        "Loose, checked",
+        "And no difference that matters",
+        "Similarity 0.90",
+        true,
+        ["30.5", "15.6", "38.2", "6.8"],
+    ),
+    (
+        "Strict",
+        "Similarity 0.98",
+        "Similarity 0.98",
+        false,
+        ["7.3", "10.3", "63.3", "47.2"],
+    ),
+    (
+        "Strict, checked",
+        "And no difference that matters",
+        "Similarity 0.98",
+        true,
+        ["5.7", "6.2", "28.8", "5.5"],
+    ),
+];
+
+pub fn semantic_cache(preview: bool) -> Html {
+    let columns = [
+        "Real questions: reused",
+        "Wrong",
+        "Swapped words: reused",
+        "Wrong",
+    ];
+    let main = html! {
+        section.intro {
+            div.wrap {
+                h1 { "Semantic cache" }
+                p.lead {
+                    "People often ask the same thing in other words. A semantic cache recognizes that and reuses the \
+                     earlier answer, which saves money and time. But similar is not the same."
+                }
+                p.actions { a.button href={ (PATTERNS) "/tree/HEAD/crates/semantic-cache" } { "Read the code" } }
+                div.answer {
+                    div {
+                        h2 { "Question" }
+                        p { "How often is the reused answer the answer to something else?" }
+                    }
+                    div {
+                        h2 { "Answer" }
+                        p { "Too often. Even the strictest setting was wrong 6% of the time, and it rarely found a match." }
+                    }
+                }
+            }
+        }
+        section {
+            div.wrap {
+                h2 { "Reused, and wrong" }
+                p.lead {
+                    "10,000 pairs of real questions from Quora, and 5,000 pairs of sentences with swapped words, made to \
+                     fool models. People labeled which pairs mean the same."
+                }
+                div.scroll tabindex="0" role="region" aria-label="Reused and wrong answers" {
+                    table.results {
+                        thead { tr { th { "Setting" } @for column in columns { th { (column) } } } }
+                        tbody {
+                            @for (name, about, _, _, values) in REUSE {
+                                tr {
+                                    th scope="row" { (name) span { (about) } }
+                                    @for (i, value) in values.iter().enumerate() {
+                                        td.best[i % 2 == 1 && *name == "Strict, checked"]
+                                            data-label=(if i == 3 { "Swapped words: wrong" } else if i == 1 { "Real questions: wrong" } else { columns[i] }) {
+                                            strong { (value) "%" }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                p.quiet { "Reused: share of the matching pairs that were recognized. Wrong: share of the reused answers that \
+                           belong to another question. Green: the fewest wrong. The 6.2% could be 3.8% to 10.2%." }
+            }
+        }
+        section.band {
+            div.wrap.split.top-aligned {
+                div {
+                    h2 { "What it shows" }
+                    dl.reasons {
+                        dt { "Vectors hardly see word order" }
+                        dd { "\u{201c}From Rome to Paris\u{201d} and \u{201c}from Paris to Rome\u{201d} look almost the same \
+                              to the model. For swapped words, more than half of the reused answers were wrong." }
+                        dt { "Simple rules catch much of it" }
+                        dd { "A check compares numbers, names, negations, opposites and word order. For swapped words, it cuts \
+                              wrong answers from 54.7% to 6.8%." }
+                        dt { "A good threshold didn't stay good" }
+                        dd { "0.98 looked safe in development, with 2.9% wrong. On new questions it was 6.2%." }
+                    }
+                }
+                div {
+                    h2 { "When to use it" }
+                    dl.reasons {
+                        dt { "Fine" }
+                        dd { "When a wrong answer is cheap, or when a person sees the earlier question and can say no." }
+                        dt { "Not fine" }
+                        dd { "Advice about health, money or law, and anything that starts an action." }
+                        dt { "Never, in this version" }
+                        dd { "Across customers, inside conversations, with tools, or for questions about \u{201c}today\u{201d} \
+                              and \u{201c}the latest\u{201d}. The code refuses those." }
+                    }
+                }
+            }
+        }
+        section {
+            div.wrap.split.top-aligned {
+                div {
+                    h2 { "How it was measured" }
+                    dl.reasons {
+                        dt { "Rules first, then the test" }
+                        dd { "Rules and threshold were chosen on other pairs than the ones in the table." }
+                        dt { "The first test was too small" }
+                        dd { "It had only 72 hits. Both test sets were enlarged, and nothing else was changed." }
+                        dt { "Free and local" }
+                        dd { "A small model on the CPU compares the questions. No API key, no account." }
+                    }
+                }
+                div {
+                    h2 { "Limits" }
+                    ul.limits {
+                        li { "The model was partly trained on Quora questions, which makes it look better than it is." }
+                        li { "Some labels are wrong, which makes it look worse: 4 of 20 pairs with the same words are \
+                              labeled as different." }
+                        li { "A real cache compares with many earlier questions, so it has more chances to pick a wrong one." }
+                        li { "How much money it would save was not measured." }
+                    }
+                }
+            }
+        }
+    };
+    layout(
+        "Semantic cache: how often is it wrong? | NayamGrid Agents",
+        "Reusing AI answers for similar questions, measured on 15,000 labeled pairs: what is saved and what goes wrong.",
+        preview,
+        main,
+    )
+}
+
+/// The numbers on the page are the ones that were measured.
+#[cfg(test)]
+#[test]
+fn the_cache_page_shows_the_measured_numbers() {
+    let saved = include_str!("../content/results/semantic-cache.txt")
+        .split_once("\nTEST\n")
+        .unwrap()
+        .1;
+    let (quora, paws) = saved.split_once("\nPAWS").unwrap();
+    for (name, _, setting, checked, values) in REUSE {
+        for (table, expected) in [(quora, &values[..2]), (paws, &values[2..])] {
+            let mut lines = table.lines().skip_while(|line| !line.contains(setting));
+            let line = lines.nth(usize::from(*checked)).unwrap();
+            assert_eq!(line.contains("no difference"), *checked);
+            let shares: Vec<_> = line
+                .split_whitespace()
+                .filter_map(|word| word.strip_suffix('%'))
+                .collect();
+            assert_eq!(&shares[..2], expected, "{name}: {line}");
+        }
+    }
 }
 
 pub fn evals(preview: bool) -> Html {
