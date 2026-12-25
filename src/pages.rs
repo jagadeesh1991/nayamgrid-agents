@@ -46,6 +46,11 @@ const PROJECTS: &[(&str, &str, Option<&str>)] = &[
         Some("semantic-cache.html"),
     ),
     (
+        "Guardrails",
+        "Hides secrets and personal data before a request reaches an AI model.",
+        Some("guardrails.html"),
+    ),
+    (
         "Agent attack range",
         "Attacks to run against any agent, with each defense switched on and off.",
         None,
@@ -186,6 +191,9 @@ pub fn home(plan: &Plan, preview: bool) -> Html {
                     p { a href="mcp-server.html" { "Asking for callers" }
                         " through our MCP server gives sure answers that are right 95% of the time. For grep it is 42%, \
                          but grep misses fewer." }
+                    p { a href="guardrails.html" { "Rules hide 95%" }
+                        " of keys, cards, phone numbers and the like before a model sees them, but almost no names or \
+                         addresses." }
                     p { a href="semantic-cache.html" { "Reusing answers" }
                         " to similar questions is risky: with real questions, even the strictest setting gives a wrong \
                          answer 6% of the time." }
@@ -1025,6 +1033,157 @@ fn the_cache_page_shows_the_measured_numbers() {
                 .collect();
             assert_eq!(&shares[..2], expected, "{name}: {line}");
         }
+    }
+}
+
+/// Kind, its name in `guardrails.txt`, number of values, percent hidden.
+const HIDDEN: &[(&str, &str, &str, &str)] = &[
+    ("IBAN", "IBAN", "69", "100.0"),
+    ("IP address", "IP", "123", "98.4"),
+    ("Phone number", "PHONE", "463", "97.2"),
+    ("Email address", "EMAIL", "277", "96.8"),
+    ("Card number", "CARD", "82", "96.3"),
+    ("Date of birth", "BIRTH_DATE", "116", "94.0"),
+    ("Social security number", "SSN", "79", "93.7"),
+    ("API key", "api_key:", "54", "90.7"),
+    ("Password", "password:", "47", "61.7"),
+    ("Street address", "street_address", "2194", "0.5"),
+    ("Full name", "name", "3489", "0.2"),
+];
+
+pub fn guardrails(preview: bool) -> Html {
+    let steps = [
+        (
+            "Your program sends",
+            "Write to ana@example.com, password: Tr0ub4dor&3",
+        ),
+        ("The model sees", "Write to [EMAIL_1], password: [SECRET_1]"),
+        ("The model answers", "I wrote to [EMAIL_1]"),
+        ("Your program gets", "I wrote to ana@example.com"),
+    ];
+    let main = html! {
+        section.intro {
+            div.wrap {
+                h1 { "Guardrails" }
+                p.lead {
+                    "Requests to an AI model often carry data that shouldn't leave the company. This layer replaces secrets \
+                     and personal data first, and puts the personal data back into the answer."
+                }
+                p.actions { a.button href={ (PATTERNS) "/tree/HEAD/crates/guardrails" } { "Read the code" } }
+                div.answer {
+                    div {
+                        h2 { "Question" }
+                        p { "What still gets through?" }
+                    }
+                    div {
+                        h2 { "Answer" }
+                        p { "Names and addresses, almost always. Where a rule exists, 95% of the values were hidden." }
+                    }
+                }
+            }
+        }
+        section {
+            div.wrap.split.top-aligned {
+                div {
+                    h2 { "One request" }
+                    dl.reasons {
+                        @for (who, text) in steps {
+                            dt { (who) }
+                            dd { code { (text) } }
+                        }
+                    }
+                }
+                div {
+                    h2 { "Decisions" }
+                    dl.reasons {
+                        dt { "Secrets never come back" }
+                        dd { "A person needs the address in a letter. Nobody needs the password in an answer." }
+                        dt { "The same value, the same placeholder" }
+                        dd { "The model can still tell that two are the same." }
+                        dt { "Built into the gateway" }
+                        dd { "One line switches it on for a team. Programs don't change." }
+                    }
+                }
+            }
+        }
+        section.band {
+            div.wrap {
+                h2 { "What was hidden" }
+                p.lead {
+                    "2,891 finance documents in English. They are synthetic, made and labeled by others, and were not used to \
+                     improve the rules."
+                }
+                div.scroll tabindex="0" role="region" aria-label="Share of values that were hidden" {
+                    table.results {
+                        thead { tr { th { "Kind" } th { "Values" } th { "Hidden" } } }
+                        tbody {
+                            @for (kind, _, values, share) in HIDDEN {
+                                tr {
+                                    th scope="row" { (kind) }
+                                    td data-label="Values" { (values) }
+                                    td data-label="Hidden" { strong { (share) "%" } }
+                                }
+                            }
+                        }
+                    }
+                }
+                p.quiet { "Hidden: the whole value was replaced. There is no rule for names and addresses. The few hits are luck." }
+            }
+        }
+        section {
+            div.wrap.split.top-aligned {
+                div {
+                    h2 { "What it shows" }
+                    dl.reasons {
+                        dt { "A shape is not proof" }
+                        dd { "Many numbers look like a card. Check digits and the words before a number cut alarms from 6,694 to \
+                              351, and still hide 95.3% instead of 96.0%. Email is left out of the alarms, because most of those \
+                              are real addresses without a label." }
+                        dt { "Passwords are the weak spot" }
+                        dd { "Many stand in a text without the word \u{201c}password\u{201d}. Then nothing gives them away." }
+                        dt { "Rules can't find names" }
+                        dd { "That needs a language model, which makes its own mistakes." }
+                    }
+                }
+                div {
+                    h2 { "Limits" }
+                    ul.limits {
+                        li { "It lowers the risk of a leak. It doesn't make a text anonymous." }
+                        li { "Images, PDF files and tool definitions are not checked." }
+                        li { "Whether answers get worse with placeholders was not measured." }
+                        li { "Rules and tests are for English, with American social security numbers." }
+                        li { "It doesn't stop attacks on the model. That is a separate project." }
+                    }
+                }
+            }
+        }
+    };
+    layout(
+        "Guardrails: what still leaks to an AI model? | NayamGrid Agents",
+        "Hiding secrets and personal data before a request reaches an AI model, measured on 2,891 labeled documents.",
+        preview,
+        main,
+    )
+}
+
+/// The numbers on the page are the ones that were measured.
+#[cfg(test)]
+#[test]
+fn the_guardrails_page_shows_the_measured_numbers() {
+    let saved = include_str!("../content/results/guardrails.txt")
+        .split_once("\nTEST\n")
+        .unwrap()
+        .1;
+    for (kind, name, values, share) in HIDDEN {
+        let named = |line: &&str| line.split_whitespace().any(|word| word == *name);
+        let line = saved.lines().find(named).unwrap();
+        let words: Vec<_> = line.split_whitespace().collect();
+        assert!(words.contains(values), "{kind}: {line}");
+        assert_eq!(
+            words.iter().rev().find_map(|word| word.strip_suffix('%')),
+            Some(*share),
+            "{kind}: {line}"
+        );
     }
 }
 

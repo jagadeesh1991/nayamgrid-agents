@@ -90,6 +90,7 @@ fn render(preview: bool) -> Result<Vec<File>, Box<dyn Error>> {
         ("mcp-server.html", page(pages::mcp_server(preview))),
         ("gateway.html", page(pages::gateway(preview))),
         ("semantic-cache.html", page(pages::semantic_cache(preview))),
+        ("guardrails.html", page(pages::guardrails(preview))),
         ("404.html", page(pages::not_found())),
     ];
     files.extend(

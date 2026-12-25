@@ -71,6 +71,7 @@ modules = [
   { id = "F6", name = "Tests that find bugs", question = "What share of planted bugs do they catch?", status = "planned" },
   { id = "F7", name = "LLM gateway", question = "Which requests are lost when a model fails?", status = "done", page = "gateway.html" },
   { id = "F8", name = "Semantic cache", question = "How often is a reused answer wrong?", status = "done", page = "semantic-cache.html" },
+  { id = "F9", name = "Guardrails", question = "What still gets through?", status = "done", page = "guardrails.html" },
 ]
 
 [[area]]
