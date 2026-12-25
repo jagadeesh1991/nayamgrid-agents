@@ -1,5 +1,5 @@
-# The coverage map on the home page. Module numbers match docs/PLAN.md, NEXT.md and
-# GOVERNANCE.md in ai-harness.
+# The coverage map on the home page. Module numbers match docs/PLAN.md, NEXT.md,
+# GOVERNANCE.md and FINANCE.md in ai-harness.
 # status: "done" (has a page), "next", "planned" or "optional".
 
 [[area]]
@@ -103,4 +103,15 @@ modules = [
   { id = "J5", name = "Data and licenses", question = "How much personal data gets through?", status = "planned" },
   { id = "J6", name = "Incident response", question = "How long from alarm to stop?", status = "planned" },
   { id = "J7", name = "Change control", question = "Is a worse model version stopped?", status = "planned" },
+]
+
+[[area]]
+name = "Finance data engineering"
+about = "Five projects that the software factory works on."
+modules = [
+  { id = "K1", name = "Journal entry engine", question = "Do debits always equal credits?", status = "planned" },
+  { id = "K2", name = "Reconciliation", question = "Is every payment matched or reported?", status = "planned" },
+  { id = "K3", name = "Market data pipeline", question = "Does no answer use later information?", status = "planned" },
+  { id = "K4", name = "Company filings warehouse", question = "Can each number be traced to its filing?", status = "planned" },
+  { id = "K5", name = "Feed monitor", question = "Is a changed feed stopped before the report?", status = "planned" },
 ]
