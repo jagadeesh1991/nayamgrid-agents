@@ -13,6 +13,8 @@ result and its limits.
   came back. The runs are produced by [`rust-agent-harness`](https://github.com/jagadeesh1991/rust-agent-harness).
 - **Measured results.** Tables are generated from the result files of
   [`agent-patterns`](https://github.com/jagadeesh1991/agent-patterns), and tests check the numbers in the text.
+- **Live demos.** Three engines of `agent-patterns` run in the browser as WebAssembly: guardrails, the regression gate, and the
+  word check of the semantic cache. What a visitor types stays there.
 - **It says what is real.** If a person wrote the model's replies, the page shows that above the replay. A
   test fails if the notice is missing.
 - **Nothing to attack or pay for.** The result is static files. No server code, no API key, no model calls.
@@ -45,8 +47,17 @@ flowchart LR
 | `src/replay.rs` | Reads a replay and renders its steps |
 | `src/results.rs`, `content/results/` | Measured results, copied from `agent-patterns` |
 | `src/plan.rs`, `content/plan.toml` | The coverage map |
+| `src/showcase.rs`, `static/showcase.css` | The project panels, shared with nayamgrid.com: `cargo run -- --section` prints its section |
+| `static/demo.wasm`, `static/demo.js` | The live demos. Built in `agent-patterns` from `crates/browser-demo` |
 | `static/replay.js` | Step through a replay with buttons or arrow keys |
 | `static/site.css` | The NayamGrid look |
+
+To renew `demo.wasm`, in `agent-patterns`:
+
+```sh
+RUSTFLAGS="--remap-path-prefix=$HOME=~" cargo build --profile wasm --target wasm32-unknown-unknown -p browser-demo
+cp target/wasm32-unknown-unknown/wasm/browser_demo.wasm ../nayamgrid-agents/static/demo.wasm
+```
 
 ### Decisions
 

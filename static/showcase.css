@@ -1,0 +1,71 @@
+/* The project panels, shared with nayamgrid.com. That site uses other names for some colors. */
+#ai-engineering { --text: var(--ink); --quiet: var(--mute); --good: var(--ok); --caution: var(--warn); --danger: #ff8292; --foot: #040b16; --on-fill: #1a0e02; }
+#ai-engineering h2 em { font: italic 400 1.08em/1 "Instrument Serif", serif; }
+.sc { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; margin-top: 48px; }
+.sc-panel { grid-column: span 6; display: flex; flex-direction: column; position: relative; overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 22px; transition: border-color .2s; }
+.sc-panel:hover { border-color: var(--sky); }
+.sc-agent-loop, .sc-tracing { grid-column: span 12; flex-direction: row; }
+.sc-guardrails, .sc-semantic-cache, .sc-mcp-server { grid-column: span 7; }
+.sc-gateway, .sc-evals { grid-column: span 5; }
+.sc-finding-code { grid-column: span 5; }
+.sc-semantic-cache { grid-column: span 7; }
+.sc-visual { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 32px; background: var(--foot); color: var(--text); }
+.sc-agent-loop .sc-visual, .sc-tracing .sc-visual { flex: 1.3; }
+.sc-agent-loop .sc-visual { order: 2; }
+.sc-agent-loop .sc-text, .sc-tracing .sc-text { flex: 1; justify-content: center; }
+.sc-text { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 28px 32px 32px; }
+.sc-text h3 { font: 500 28px/1.15 Outfit, system-ui, sans-serif; margin: 0; }
+.sc-text h3 a { color: var(--text); text-decoration: none; }
+/* The whole panel opens the project. */
+.sc-text h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 22px; }
+.sc-text h3 a:focus-visible { outline: none; }
+.sc-text h3 a:focus-visible::after { outline: 3px solid var(--sky); outline-offset: -3px; }
+.sc-panel p { margin: 0; }
+.sc-text p { font-size: 17px; line-height: 1.5; color: var(--text); }
+.sc-text .sc-result { color: var(--quiet); font-size: 16px; }
+.sc-try { position: relative; display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; margin-top: 8px; border-radius: 12px; border: 1px solid var(--sky); color: var(--sky); font-weight: 600; font-size: 16px; text-decoration: none; }
+.sc-try:hover { background: var(--sky); color: var(--foot); }
+.sc-visual .sc-caption { color: var(--quiet); font-size: 15px; }
+.sc-visual .sc-quote { font-size: 19px; line-height: 1.5; color: var(--text); }
+.sc-visual .sc-quote + .sc-caption { margin-top: 14px; }
+.sc-visual b { font-weight: 600; color: var(--sky); }
+.sc-visual mark, .try mark { background: var(--good); color: var(--on-fill); border-radius: 6px; padding: 2px 6px; font: 600 .86em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.sc-visual .sc-verdict { color: var(--quiet); font-size: 16px; }
+.sc-good, .sc-bad, .sc-warn { flex: none; display: inline-block; font: 600 14px/1 Inter, system-ui, sans-serif; padding: 7px 10px; border-radius: 8px; color: var(--on-fill); background: var(--good); }
+.sc-bad { background: var(--danger); }
+.sc-warn { background: var(--caution); }
+.sc-verdict span { margin-right: 6px; }
+.sc-calls { list-style: none; margin: 0; padding: 0; }
+.sc-calls li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.sc-calls li:first-child { border: 0; }
+.sc-calls code { font: 17px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.sc-bars { margin: 0; display: grid; gap: 16px; }
+.sc-bars dt { color: var(--quiet); font-size: 16px; margin-bottom: 4px; }
+.sc-bars dd { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 16px; align-items: center; }
+.sc-bars dd span { font: 500 22px/1 Outfit, system-ui, sans-serif; color: var(--quiet); text-align: right; white-space: nowrap; }
+.sc-bars svg { display: block; }
+.sc-bars rect { fill: #64799a; }
+.sc-bars .sc-track { fill: #0f2038; }
+.sc-bars .sc-ours dt, .sc-bars .sc-ours dd span { color: var(--text); font-weight: 600; }
+.sc-bars .sc-ours rect:not(.sc-track) { fill: var(--sky); }
+.sc-interval { display: block; overflow: visible; }
+.sc-interval line { stroke: var(--line); stroke-width: 2; }
+.sc-interval .sc-zero { stroke: #64799a; stroke-dasharray: 4 4; }
+.sc-interval .sc-range { stroke: var(--sky); stroke-width: 6; stroke-linecap: round; }
+.sc-interval circle { fill: var(--sky); stroke: var(--foot); stroke-width: 3; }
+.sc-interval text { fill: var(--quiet); font: 15px Inter, system-ui, sans-serif; }
+.sc-more { margin-top: 28px; color: var(--quiet); font-size: 16px; }
+.sc-more a { color: var(--sky); font-weight: 600; text-decoration: none; }
+@media (max-width: 1000px) {
+  .sc { grid-template-columns: minmax(0, 1fr); }
+  .sc-panel { grid-column: auto; flex-direction: column; }
+  .sc-panel .sc-visual { order: 0; flex: none; }
+}
+@media (max-width: 600px) {
+  .sc { gap: 18px; margin-top: 32px; }
+  .sc-visual { padding: 24px 20px; }
+  .sc-text { padding: 22px 20px 26px; }
+  .sc-text h3 { font-size: 25px; }
+  .sc-calls code { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .sc-panel { transition: none; } }

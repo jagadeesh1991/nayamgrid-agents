@@ -6,6 +6,7 @@ use crate::{
     plan::{Plan, Status},
     replay::Replay,
     results::{Kind, Results},
+    showcase::{PROJECTS, showcase, visual},
 };
 
 pub const SCRIPTED_NOTE: &str = "The model's replies in this run were written by hand.";
@@ -13,62 +14,19 @@ pub const SCRIPTED_NOTE: &str = "The model's replies in this run were written by
 const HARNESS: &str = "https://github.com/jagadeesh1991/rust-agent-harness";
 const PATTERNS: &str = "https://github.com/jagadeesh1991/agent-patterns";
 
-/// Name, description, and the page if it exists.
-const PROJECTS: &[(&str, &str, Option<&str>)] = &[
-    (
-        "Agent harness",
-        "Runs an agent on the Claude API with approvals, limits, retries and a full record.",
-        Some("agent-loop.html"),
-    ),
-    (
-        "Code search experiment",
-        "Seven searches compared on 600 questions about ripgrep.",
-        Some("finding-code.html"),
-    ),
-    (
-        "Evals and regression gate",
-        "Tells a real change from noise, and stops one that makes things worse.",
-        Some("evals.html"),
-    ),
-    (
-        "Code search for assistants",
-        "An MCP server that lets a coding agent find Rust code and the callers of a function.",
-        Some("mcp-server.html"),
-    ),
-    (
-        "LLM gateway",
-        "Keeps programs working when an AI model fails, and keeps each team within its budget.",
-        Some("gateway.html"),
-    ),
-    (
-        "Semantic cache",
-        "Reuses answers to similar questions, and shows how often that goes wrong.",
-        Some("semantic-cache.html"),
-    ),
-    (
-        "Guardrails",
-        "Hides secrets and personal data before a request reaches an AI model.",
-        Some("guardrails.html"),
-    ),
-    (
-        "Tracing",
-        "Reads the record of a run and finds the step that made it fail, slow or expensive.",
-        Some("tracing.html"),
-    ),
+/// Name and description of what comes next.
+const PLANNED: &[(&str, &str)] = &[
     (
         "Agent attack range",
-        "Attacks to run against any agent, with each defense switched on and off.",
-        None,
+        "108 attacks against an agent, with each defense switched on and off. The measurement is running.",
     ),
     (
         "Upgrade agent",
         "Raises a dependency, then repairs the code until it builds and passes its tests.",
-        None,
     ),
     (
         "Software factory",
         "Turns an issue into a reviewed pull request. A person merges it.",
-        None,
     ),
 ];
 
@@ -112,7 +70,9 @@ fn layout(title: &str, description: &str, preview: bool, main: Html) -> Html {
                 @if preview { meta name="robots" content="noindex"; }
                 link rel="icon" href="favicon.svg" type="image/svg+xml";
                 link rel="stylesheet" href="site.css";
+                link rel="stylesheet" href="showcase.css";
                 script src="replay.js" defer {}
+                script src="demo.js" defer {}
             }
             body {
                 a.skip href="#main" { "Skip to content" }
@@ -133,15 +93,115 @@ fn header() -> Html {
                     "NayamGrid" span { "Agents" }
                 }
                 nav aria-label="Main" {
-                    a href="finding-code.html" { "Finding code" }
-                    a href="agent-loop.html" { "Agent loop" }
-                    a href="evals.html" { "Evals" }
                     a href="index.html#projects" { "Projects" }
                     a href="index.html#coverage" { "Coverage" }
+                    a href=(HARNESS) { "Code" }
                 }
             }
         }
     }
+}
+
+/// Links to the other projects, at the end of a project page.
+fn more(page: &str) -> Html {
+    html! {
+        section.more {
+            div.wrap {
+                h2 { "More projects" }
+                ul.done-list {
+                    @for project in PROJECTS.iter().filter(|project| project.page != page) {
+                        li { a href={ (project.page) ".html" } { (project.name) } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A live demo. `demo.js` shows the form once the engine has loaded; until then, and without JavaScript, there is
+/// only the note.
+fn demo(kind: &str, title: &str, lead: &str, form: Html) -> Html {
+    html! {
+        section.band.try #try {
+            div.wrap data-demo=(kind) {
+                h2 { (title) }
+                p.lead { (lead) }
+                p.quiet data-note { "The demo needs JavaScript and WebAssembly." }
+                div.try-form hidden data-form { (form) }
+                p.quiet { "This is the project's Rust code, compiled to WebAssembly. It runs in your browser: nothing you type is sent anywhere." }
+            }
+        }
+    }
+}
+
+fn guardrails_demo() -> Html {
+    demo(
+        "guardrails",
+        "Try to get a secret past it",
+        "Type or paste something. The right side is what an AI model would see.",
+        html! {
+            div {
+                label for="message" { "Your program sends" }
+                textarea #message data-input="text" rows="8" spellcheck="false" autocomplete="off" {
+                    "Hi, I am Ana Silva (ana.silva@example.com, +1 415 555 0134). My card 4111 1111 1111 1111 was charged twice.\n\npassword: Tr0ub4dor&3"
+                }
+            }
+            div {
+                p.label { "The model sees" }
+                p.output data-output aria-live="polite" {}
+                p.quiet { "Notice the name: rules can't find it." }
+            }
+        },
+    )
+}
+
+fn semantic_cache_demo() -> Html {
+    demo(
+        "cache",
+        "Try the word check",
+        "Write two similar questions. Could the second one get the saved answer of the first?",
+        html! {
+            div {
+                label for="first" { "Answered before" }
+                input #first data-input="a" type="text" autocomplete="off" value="How do I fly from Rome to Paris?";
+                label for="second" { "Asked now" }
+                input #second data-input="b" type="text" autocomplete="off" value="How do I fly from Paris to Rome?";
+            }
+            div {
+                p.label { "The check says" }
+                p.output data-output aria-live="polite" {}
+                p.quiet { "Only the word check runs here, not the model that measures similarity. It would find these two almost equal." }
+            }
+        },
+    )
+}
+
+fn evals_demo() -> Html {
+    let slider = |id: &str, name: &str, most: u32, value: u32| {
+        html! {
+            label for=(id) { (name) output for=(id) data-value=(id) { (value) } }
+            input id=(id) data-input=(id) type="range" min="0" max=(most) value=(value);
+        }
+    };
+    demo(
+        "gate",
+        "Better, or luck?",
+        "A new version of your AI feature breaks some tasks and repairs others. Move the sliders and see whether the gate believes the change.",
+        html! {
+            div {
+                label for="tasks" { "Tasks in the test set" output for="tasks" data-value="tasks" { "100" } }
+                input #tasks data-input="tasks" type="range" min="20" max="400" step="20" value="100";
+                (slider("passed", "Passed before", 400, 71))
+                (slider("broken", "Broken by the change", 60, 4))
+                (slider("repaired", "Repaired by the change", 60, 7))
+            }
+            div {
+                p.label { "The gate says" }
+                p.output data-output aria-live="polite" {}
+                p.quiet { "Pass: a drop of more than 2 points is ruled out. The range is the 95% interval of the change." }
+            }
+        },
+    )
 }
 
 fn footer() -> Html {
@@ -160,7 +220,7 @@ fn footer() -> Html {
     }
 }
 
-pub fn home(plan: &Plan, preview: bool) -> Html {
+pub fn home(plan: &Plan, results: &Results, preview: bool) -> Html {
     let main = html! {
         section.hero {
             div.wrap.split {
@@ -171,8 +231,8 @@ pub fn home(plan: &Plan, preview: bool) -> Html {
                          issue into a reviewed pull request. Each part answers one question by experiment."
                     }
                     p.actions {
-                        a.button.main href="agent-loop.html" { "Step through a run" }
-                        a.button href="#coverage" { "See what it covers" }
+                        a.button.main href="#projects" { "See the projects" }
+                        a.button href="guardrails.html#try" { "Try one now" }
                     }
                 }
                 figure.attack {
@@ -185,51 +245,14 @@ pub fn home(plan: &Plan, preview: bool) -> Html {
                 }
             }
         }
-        section.band {
+        section.projects #projects {
             div.wrap {
-                h2 { "Measured so far" }
-                div.findings {
-                    p { a href="finding-code.html" { "Cutting code at function boundaries" }
-                        " finds the right function for 68% of descriptions. Fixed windows of lines find 43%." }
-                    p { a href="finding-code.html" { "Merging two searches" }
-                        " is a compromise: it gains 21 points on one kind of question and loses 10 on another." }
-                    p { a href="mcp-server.html" { "Asking for callers" }
-                        " through our MCP server gives sure answers that are right 95% of the time, but they cover only 55% of \
-                         the callers. Grep finds nearly all, but only 42% of its answers are right." }
-                    p { a href="tracing.html" { "The last error is often innocent" }
-                        ". In simulated runs, a tool that reads the whole record found 98% of the visible faults. We planted them \
-                         ourselves, and it can't see wrong data that causes no error." }
-                    p { a href="guardrails.html" { "Rules hide" }
-                        " 96% of card numbers and 91% of API keys before a model sees them, but only 62% of passwords and \
-                         almost no names or addresses." }
-                    p { a href="semantic-cache.html" { "Reusing answers" }
-                        " to similar questions is risky: with real questions, even the strictest setting gives a wrong \
-                         answer 6% of the time." }
-                    p { a href="semantic-cache.html" { "A check of the words" }
-                        " catches what the vectors miss: for sentences with swapped words, it cuts wrong answers from \
-                         55% to 7%." }
-                    p { a href="gateway.html" { "A second model" }
-                        " saves no requests when the first one goes silent, unless the gateway also stops asking the \
-                         silent one. If both are down for a minute, it still loses 11%. Simulated." }
-                    p { a href="gateway.html" { "Setting money aside" }
-                        " before each call keeps 100 programs within a budget that they otherwise overspend by 15%. \
-                         Simulated." }
-                    p { a href="evals.html" { "A regression gate" }
-                        " blocks a planted bug that costs 16 points, and also blocks results that are too thin to judge." }
-                }
-            }
-        }
-        section #projects {
-            div.wrap {
-                h2 { "Projects" }
-                div.projects {
-                    @for (name, about, page) in PROJECTS {
-                        article {
-                            h3 { @if let Some(page) = page { a href=(page) { (name) } } @else { (name) } }
-                            p { (about) }
-                            span.badge.done[page.is_some()] { @if page.is_some() { "Works" } @else { "Planned" } }
-                        }
-                    }
+                h2 { "Eight projects, each with a result" }
+                p.lead { "Working code, a measurement, and what it can't do. Three of them run right here in your browser." }
+                (showcase(results, ""))
+                h3.next { "What comes next" }
+                dl.planned {
+                    @for (name, about) in PLANNED { div { dt { (name) } dd { (about) } } }
                 }
             }
         }
@@ -241,25 +264,33 @@ pub fn home(plan: &Plan, preview: bool) -> Html {
                     "Done: " (plan.count(Status::Done)) ". Next: " (plan.count(Status::Next)) ". \
                     A module counts as done when its code, tests, result and page are all there."
                 }
-                div.areas {
-                    @for area in &plan.areas {
-                        article {
-                            h3 { (area.name) }
-                            p { (area.about) }
-                            ul {
-                                @for module in &area.modules {
-                                    li id=(module.id) {
-                                        div {
-                                            @if let Some(page) = &module.page {
-                                                a href=(page) { (module.name) }
-                                            } @else {
-                                                strong { (module.name) }
+                ul.done-list {
+                    @for module in plan.areas.iter().flat_map(|area| &area.modules) {
+                        @if let Some(page) = &module.page { li { a href=(page) { (module.name) } } }
+                    }
+                }
+                details {
+                    summary { "All " (plan.total()) " modules, also the planned ones" }
+                    div.areas {
+                        @for area in &plan.areas {
+                            article {
+                                h3 { (area.name) }
+                                p { (area.about) }
+                                ul {
+                                    @for module in &area.modules {
+                                        li id=(module.id) {
+                                            div {
+                                                @if let Some(page) = &module.page {
+                                                    a href=(page) { (module.name) }
+                                                } @else {
+                                                    strong { (module.name) }
+                                                }
+                                                p { (module.question) }
                                             }
-                                            p { (module.question) }
-                                        }
-                                        @if module.status != Status::Planned {
-                                            span.badge.done[module.status == Status::Done] {
-                                                (module.status.label())
+                                            @if module.status != Status::Planned {
+                                                span.badge.done[module.status == Status::Done] {
+                                                    (module.status.label())
+                                                }
                                             }
                                         }
                                     }
@@ -306,17 +337,22 @@ pub fn home(plan: &Plan, preview: bool) -> Html {
     )
 }
 
-pub fn agent_loop(replay: &Replay, preview: bool) -> Html {
+pub fn agent_loop(replay: &Replay, results: &Results, preview: bool) -> Html {
     let main = html! {
         section.intro {
             div.wrap {
-                h1 { "Agent loop" }
-                p.lead {
-                    "A model can only ask for an action. The program around it, the harness, decides whether \
-                     the action happens. This module is that program: about 1,300 lines of Rust on the Claude \
-                     Messages API."
+                div.split.product {
+                    div {
+                        h1 { "Agent loop" }
+                        p.lead {
+                            "A model can only ask for an action. The program around it, the harness, decides whether \
+                             the action happens. This module is that program: about 1,300 lines of Rust on the Claude \
+                             Messages API."
+                        }
+                        p.actions { a.button href=(HARNESS) { "Read the code" } }
+                    }
+                    (visual("agent-loop", results))
                 }
-                p.actions { a.button href=(HARNESS) { "Read the code" } }
                 div.answer {
                     div {
                         h2 { "Question" }
@@ -384,6 +420,7 @@ pub fn agent_loop(replay: &Replay, preview: bool) -> Html {
                 }
             }
         }
+        (more("agent-loop"))
     };
     layout(
         "Agent loop | NayamGrid Agents",
@@ -424,13 +461,18 @@ pub fn finding_code(results: &Results, preview: bool) -> Html {
     let main = html! {
         section.intro {
             div.wrap {
-                h1 { "Finding code" }
-                p.lead {
-                    "Before a model can answer a question about a codebase, something must find the right code. \
-                     This is the retrieval in RAG. Seven ways to do it, on 600 questions about ripgrep: "
-                    (thousands(results.corpus.lines)) " lines of Rust."
+                div.split.product {
+                    div {
+                        h1 { "Finding code" }
+                        p.lead {
+                            "Before a model can answer a question about a codebase, something must find the right code. \
+                             This is the retrieval in RAG. Seven ways to do it, on 600 questions about ripgrep: "
+                            (thousands(results.corpus.lines)) " lines of Rust."
+                        }
+                        p.actions { a.button href={ (PATTERNS) "/blob/HEAD/docs/RETRIEVAL.md" } { "Read the method" } }
+                    }
+                    (visual("finding-code", results))
                 }
-                p.actions { a.button href={ (PATTERNS) "/blob/HEAD/docs/RETRIEVAL.md" } { "Read the method" } }
                 div.answer {
                     div {
                         h2 { "Question" }
@@ -534,6 +576,7 @@ pub fn finding_code(results: &Results, preview: bool) -> Html {
                 }
             }
         }
+        (more("finding-code"))
     };
     layout(
         "Finding code | NayamGrid Agents",
@@ -544,11 +587,11 @@ pub fn finding_code(results: &Results, preview: bool) -> Html {
 }
 
 /// Percent, and the ends of its 95% interval.
-type Share = (u8, u8, u8);
+pub type Share = (u8, u8, u8);
 /// Ways to find the callers of a function: callers found and answers right in percent, each with its
 /// interval, and the number of questions that got an answer. From `results/callers.txt` in
 /// agent-patterns.
-const CALLERS: &[(&str, &str, Share, Share, u8)] = &[
+pub const CALLERS: &[(&str, &str, Share, Share, u8)] = &[
     (
         "grep, full name",
         "Glob::new",
@@ -573,7 +616,7 @@ const CALLERS: &[(&str, &str, Share, Share, u8)] = &[
     ),
 ];
 
-pub fn mcp_server(preview: bool) -> Html {
+pub fn mcp_server(results: &Results, preview: bool) -> Html {
     let best = |of: fn(&(&str, &str, Share, Share, u8)) -> u8| CALLERS.iter().map(of).max();
     let cell = |label: &str, share: Share, best: Option<u8>| {
         html! {
@@ -585,12 +628,17 @@ pub fn mcp_server(preview: bool) -> Html {
     let main = html! {
         section.intro {
             div.wrap {
-                h1 { "Code search for coding agents" }
-                p.lead {
-                    "Before an agent changes a function, it should know who calls it. This MCP server answers that for \
-                     Rust code, and says which answers are sure. It runs on your machine and needs no AI model."
+                div.split.product {
+                    div {
+                        h1 { "Code search for coding agents" }
+                        p.lead {
+                            "Before an agent changes a function, it should know who calls it. This MCP server answers that for \
+                             Rust code, and says which answers are sure. It runs on your machine and needs no AI model."
+                        }
+                        p.actions { a.button href={ (PATTERNS) "/tree/HEAD/crates/code-search-mcp" } { "Read the code" } }
+                    }
+                    (visual("mcp-server", results))
                 }
-                p.actions { a.button href={ (PATTERNS) "/tree/HEAD/crates/code-search-mcp" } { "Read the code" } }
                 div.answer {
                     div {
                         h2 { "Question" }
@@ -675,6 +723,7 @@ pub fn mcp_server(preview: bool) -> Html {
                 }
             }
         }
+        (more("mcp-server"))
     };
     layout(
         "Code search for coding agents (MCP server) | NayamGrid Agents",
@@ -685,7 +734,7 @@ pub fn mcp_server(preview: bool) -> Html {
 }
 
 /// Requests lost in percent, for each way to handle failures. From `gateway.txt`; a test compares them.
-const LOST: &[(&str, &str, [&str; 4])] = &[
+pub const LOST: &[(&str, &str, [&str; 4])] = &[
     (
         "One try",
         "What a simple program does",
@@ -716,16 +765,21 @@ const FAULTS: [(&str, &str); 4] = [
     ("Both down", "Both models down for 1 minute"),
 ];
 
-pub fn gateway(preview: bool) -> Html {
+pub fn gateway(results: &Results, preview: bool) -> Html {
     let main = html! {
         section.intro {
             div.wrap {
-                h1 { "LLM gateway" }
-                p.lead {
-                    "AI models have outages, limits and bills. This gateway sits between your programs and the Claude \
-                     API. It repeats failed calls, switches to another model, and stops a team at its budget."
+                div.split.product {
+                    div {
+                        h1 { "LLM gateway" }
+                        p.lead {
+                            "AI models have outages, limits and bills. This gateway sits between your programs and the Claude \
+                             API. It repeats failed calls, switches to another model, and stops a team at its budget."
+                        }
+                        p.actions { a.button href={ (PATTERNS) "/tree/HEAD/crates/gateway" } { "Read the code" } }
+                    }
+                    (visual("gateway", results))
                 }
-                p.actions { a.button href={ (PATTERNS) "/tree/HEAD/crates/gateway" } { "Read the code" } }
                 div.answer {
                     div {
                         h2 { "Question" }
@@ -829,6 +883,7 @@ pub fn gateway(preview: bool) -> Html {
                 }
             }
         }
+        (more("gateway"))
     };
     layout(
         "LLM gateway: retries, fallback and budgets | NayamGrid Agents",
@@ -856,7 +911,8 @@ fn the_gateway_page_shows_the_measured_numbers() {
             );
         }
     }
-    let page = gateway(false).into_string();
+    let results = Results::parse(include_str!("../content/results/retrieval.json")).unwrap();
+    let page = gateway(&results, false).into_string();
     for (name, dollars) in [
         ("Check, call, then count", "23.01"),
         ("Set aside first", "19.90"),
@@ -903,7 +959,7 @@ const REUSE: &[(&str, &str, &str, bool, [&str; 4])] = &[
     ),
 ];
 
-pub fn semantic_cache(preview: bool) -> Html {
+pub fn semantic_cache(results: &Results, preview: bool) -> Html {
     let columns = [
         "Real questions: reused",
         "Wrong",
@@ -913,12 +969,17 @@ pub fn semantic_cache(preview: bool) -> Html {
     let main = html! {
         section.intro {
             div.wrap {
-                h1 { "Semantic cache" }
-                p.lead {
-                    "People often ask the same thing in other words. A semantic cache recognizes that and reuses the \
-                     earlier answer, which saves money and time. But similar is not the same."
+                div.split.product {
+                    div {
+                        h1 { "Semantic cache" }
+                        p.lead {
+                            "People often ask the same thing in other words. A semantic cache recognizes that and reuses the \
+                             earlier answer, which saves money and time. But similar is not the same."
+                        }
+                        p.actions { a.button.main href="#try" { "Try it" } a.button href={ (PATTERNS) "/tree/HEAD/crates/semantic-cache" } { "Read the code" } }
+                    }
+                    (visual("semantic-cache", results))
                 }
-                p.actions { a.button href={ (PATTERNS) "/tree/HEAD/crates/semantic-cache" } { "Read the code" } }
                 div.answer {
                     div {
                         h2 { "Question" }
@@ -931,6 +992,7 @@ pub fn semantic_cache(preview: bool) -> Html {
                 }
             }
         }
+        (semantic_cache_demo())
         section {
             div.wrap {
                 h2 { "Reused, and wrong" }
@@ -1014,6 +1076,7 @@ pub fn semantic_cache(preview: bool) -> Html {
                 }
             }
         }
+        (more("semantic-cache"))
     };
     layout(
         "Semantic cache: how often is it wrong? | NayamGrid Agents",
@@ -1061,7 +1124,7 @@ const HIDDEN: &[(&str, &str, &str, &str)] = &[
     ("Full name", "name", "3489", "0.2"),
 ];
 
-pub fn guardrails(preview: bool) -> Html {
+pub fn guardrails(results: &Results, preview: bool) -> Html {
     let steps = [
         (
             "Your program sends",
@@ -1074,12 +1137,17 @@ pub fn guardrails(preview: bool) -> Html {
     let main = html! {
         section.intro {
             div.wrap {
-                h1 { "Guardrails" }
-                p.lead {
-                    "Requests to an AI model often carry data that shouldn't leave the company. This layer replaces secrets \
-                     and personal data first, and puts the personal data back into the answer."
+                div.split.product {
+                    div {
+                        h1 { "Guardrails" }
+                        p.lead {
+                            "Requests to an AI model often carry data that shouldn't leave the company. This layer replaces secrets \
+                             and personal data first, and puts the personal data back into the answer."
+                        }
+                        p.actions { a.button.main href="#try" { "Try it" } a.button href={ (PATTERNS) "/tree/HEAD/crates/guardrails" } { "Read the code" } }
+                    }
+                    (visual("guardrails", results))
                 }
-                p.actions { a.button href={ (PATTERNS) "/tree/HEAD/crates/guardrails" } { "Read the code" } }
                 div.answer {
                     div {
                         h2 { "Question" }
@@ -1093,6 +1161,7 @@ pub fn guardrails(preview: bool) -> Html {
                 }
             }
         }
+        (guardrails_demo())
         section {
             div.wrap.split.top-aligned {
                 div {
@@ -1168,6 +1237,7 @@ pub fn guardrails(preview: bool) -> Html {
                 }
             }
         }
+        (more("guardrails"))
     };
     layout(
         "Guardrails: what still leaks to an AI model? | NayamGrid Agents",
@@ -1216,16 +1286,21 @@ const PLANTED: &[(&str, &str, &str)] = &[
     ("Tool returns wrong data", "0.0", "0.0"),
 ];
 
-pub fn tracing(preview: bool) -> Html {
+pub fn tracing(results: &Results, preview: bool) -> Html {
     let main = html! {
         section.intro {
             div.wrap {
-                h1 { "Tracing" }
-                p.lead {
-                    "An agent that fails, or takes an hour, leaves hundreds of lines of record. This tool reads them and says \
-                     where time and money went, and which step was the cause."
+                div.split.product {
+                    div {
+                        h1 { "Tracing" }
+                        p.lead {
+                            "An agent that fails, or takes an hour, leaves hundreds of lines of record. This tool reads them and says \
+                             where time and money went, and which step was the cause."
+                        }
+                        p.actions { a.button href={ (HARNESS) "/blob/HEAD/docs/TRACES.md#explain-a-run" } { "Read the details" } }
+                    }
+                    (visual("tracing", results))
                 }
-                p.actions { a.button href={ (HARNESS) "/blob/HEAD/docs/TRACES.md#explain-a-run" } { "Read the details" } }
                 div.answer {
                     div {
                         h2 { "Question" }
@@ -1298,6 +1373,7 @@ pub fn tracing(preview: bool) -> Html {
                 }
             }
         }
+        (more("tracing"))
     };
     layout(
         "Tracing: why did the agent fail? | NayamGrid Agents",
@@ -1334,16 +1410,21 @@ fn the_tracing_page_shows_the_measured_numbers() {
     assert_eq!(PLANTED.len() * 200, 2_800);
 }
 
-pub fn evals(preview: bool) -> Html {
+pub fn evals(results: &Results, preview: bool) -> Html {
     let main = html! {
         section.intro {
             div.wrap {
-                h1 { "Evals and regression gate" }
-                p.lead {
-                    "A score went from 71% to 74%. Is the new version better, or was it luck? This small Rust library \
-                     answers that, and stops a change that makes things worse."
+                div.split.product {
+                    div {
+                        h1 { "Evals and regression gate" }
+                        p.lead {
+                            "A score went from 71% to 74%. Is the new version better, or was it luck? This small Rust library \
+                             answers that, and stops a change that makes things worse."
+                        }
+                        p.actions { a.button.main href="#try" { "Try it" } a.button href={ (PATTERNS) "/tree/HEAD/crates/evals" } { "Read the code" } }
+                    }
+                    (visual("evals", results))
                 }
-                p.actions { a.button href={ (PATTERNS) "/tree/HEAD/crates/evals" } { "Read the code" } }
                 div.answer {
                     div {
                         h2 { "Question" }
@@ -1356,6 +1437,7 @@ pub fn evals(preview: bool) -> Html {
                 }
             }
         }
+        (evals_demo())
         section {
             div.wrap {
                 h2 { "The gate at work" }
@@ -1411,6 +1493,7 @@ pub fn evals(preview: bool) -> Html {
                 }
             }
         }
+        (more("evals"))
     };
     layout(
         "Evals and regression gate | NayamGrid Agents",
@@ -1420,7 +1503,7 @@ pub fn evals(preview: bool) -> Html {
     )
 }
 
-fn percent(share: f64) -> f64 {
+pub fn percent(share: f64) -> f64 {
     (100.0 * share).round()
 }
 

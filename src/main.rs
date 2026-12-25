@@ -1,11 +1,13 @@
 //! Generates the site: `cargo run -- <out-dir> [--preview]`.
 //!
-//! `--preview` asks search engines not to index the result.
+//! `--preview` asks search engines not to index the result. `cargo run -- --section` prints the section with the same
+//! projects for nayamgrid.com.
 
 mod pages;
 mod plan;
 mod replay;
 mod results;
+mod showcase;
 
 use std::{error::Error, fs, path::Path, process::ExitCode};
 
@@ -15,7 +17,10 @@ use results::Results;
 
 const STATIC_FILES: &[(&str, &[u8])] = &[
     ("site.css", include_bytes!("../static/site.css")),
+    ("showcase.css", include_bytes!("../static/showcase.css")),
     ("replay.js", include_bytes!("../static/replay.js")),
+    ("demo.js", include_bytes!("../static/demo.js")),
+    ("demo.wasm", include_bytes!("../static/demo.wasm")),
     ("favicon.svg", include_bytes!("../static/favicon.svg")),
     ("_headers", include_bytes!("../static/_headers")),
     (
@@ -47,10 +52,16 @@ const STATIC_FILES: &[(&str, &[u8])] = &[
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let (out, preview) = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        ["--section"] => {
+            let results = include_str!("../content/results/retrieval.json");
+            let results = Results::parse(results).expect("the tests read this file too");
+            println!("{}", showcase::section(&results));
+            return ExitCode::SUCCESS;
+        }
         [out] => (out, false),
         [out, "--preview"] => (out, true),
         _ => {
-            eprintln!("usage: agents-site <out-dir> [--preview]");
+            eprintln!("usage: agents-site <out-dir> [--preview] | --section");
             return ExitCode::from(2);
         }
     };
@@ -77,21 +88,30 @@ fn render(preview: bool) -> Result<Vec<File>, Box<dyn Error>> {
     let page = |html: maud::Html| html.into_string().into_bytes();
 
     let mut files = vec![
-        ("index.html", page(pages::home(&plan, preview))),
+        ("index.html", page(pages::home(&plan, &retrieval, preview))),
         (
             "agent-loop.html",
-            page(pages::agent_loop(&agent_loop, preview)),
+            page(pages::agent_loop(&agent_loop, &retrieval, preview)),
         ),
         (
             "finding-code.html",
             page(pages::finding_code(&retrieval, preview)),
         ),
-        ("evals.html", page(pages::evals(preview))),
-        ("mcp-server.html", page(pages::mcp_server(preview))),
-        ("gateway.html", page(pages::gateway(preview))),
-        ("semantic-cache.html", page(pages::semantic_cache(preview))),
-        ("guardrails.html", page(pages::guardrails(preview))),
-        ("tracing.html", page(pages::tracing(preview))),
+        ("evals.html", page(pages::evals(&retrieval, preview))),
+        (
+            "mcp-server.html",
+            page(pages::mcp_server(&retrieval, preview)),
+        ),
+        ("gateway.html", page(pages::gateway(&retrieval, preview))),
+        (
+            "semantic-cache.html",
+            page(pages::semantic_cache(&retrieval, preview)),
+        ),
+        (
+            "guardrails.html",
+            page(pages::guardrails(&retrieval, preview)),
+        ),
+        ("tracing.html", page(pages::tracing(&retrieval, preview))),
         ("404.html", page(pages::not_found())),
     ];
     files.extend(
