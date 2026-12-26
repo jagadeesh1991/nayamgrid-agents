@@ -102,6 +102,7 @@ modules = [
   { id = "J1", name = "Policy as code", question = "Can anything happen without a matching rule?", status = "planned" },
   { id = "J2", name = "Audit trail", question = "Is a changed record detected?", status = "next" },
   { id = "J3", name = "Human oversight", question = "Do reviewers notice a bad request?", status = "planned" },
+  { id = "J8", name = "Earned permissions", question = "How much approval work can an agent save safely?", status = "done", page = "invoice-agent.html" },
   { id = "J4", name = "System card", question = "Does it match the running system?", status = "planned" },
   { id = "J5", name = "Data and licenses", question = "How much personal data gets through?", status = "planned" },
   { id = "J6", name = "Incident response", question = "How long from alarm to stop?", status = "planned" },

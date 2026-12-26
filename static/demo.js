@@ -55,7 +55,35 @@ function element(name, text, className = "") {
   return Object.assign(document.createElement(name), { textContent: text, className });
 }
 
+// One square for each letter of `steps`.
+function squares(steps) {
+  const svg = (name, attributes) => {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    return node;
+  };
+  const [across, size] = [40, 10];
+  const picture = svg("svg", { viewBox: `0 0 ${across * size} ${Math.ceil(steps.length / across) * size}`, class: "work", "aria-hidden": "true" });
+  [...steps].forEach((step, i) => {
+    const tone = step === "A" ? "missed" : step === "a" ? "alone" : step === step.toUpperCase() ? "caught" : "checked";
+    picture.append(svg("rect", { x: (i % across) * size + 1, y: Math.floor(i / across) * size + 1, width: size - 2, height: size - 2, rx: 2, class: tone }));
+  });
+  return picture;
+}
+
 const views = {
+  trust({ steps, first }) {
+    const count = (letters) => [...steps].filter((step) => letters.includes(step)).length;
+    const [alone, missed, caught] = [count("aA"), count("A"), count("CS")];
+    const start = steps.search(/[sSaA]/);
+    const key = (tone, text) => element("span", text, `key ${tone}`);
+    return [
+      start < 0 ? element("strong", "Never trusted", "unsure") : element("strong", `Trusted after ${start} checks`, "good"),
+      `${steps.length - alone} of ${steps.length} checked by a person. ${missed} ${missed === 1 ? "mistake" : "mistakes"} went through unseen, ${caught} ${caught === 1 ? "was" : "were"} caught.\n${first} right in a row are the shortest way to the permission.`,
+      squares(steps),
+      key("checked", "Checked, right"), key("caught", "Checked, wrong"), key("alone", "Not checked, right"), key("missed", "Not checked, wrong"),
+    ];
+  },
   guardrails: ({ hidden }) =>
     hidden.split(/(\[[A-Z_]+_\d+\])/).map((part, i) => (i % 2 ? element("mark", part) : part)),
   cache: ({ difference }) => difference

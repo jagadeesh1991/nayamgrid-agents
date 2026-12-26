@@ -112,6 +112,10 @@ fn render(preview: bool) -> Result<Vec<File>, Box<dyn Error>> {
             page(pages::guardrails(&retrieval, preview)),
         ),
         (
+            "invoice-agent.html",
+            page(pages::invoice_agent(&retrieval, preview)),
+        ),
+        (
             "attack-range.html",
             page(pages::attack_range(&retrieval, preview)),
         ),

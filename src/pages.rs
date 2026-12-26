@@ -204,6 +204,33 @@ fn evals_demo() -> Html {
     )
 }
 
+fn trust_demo() -> Html {
+    let slider = |id: &str, name: &str, least: u32, most: u32, value: u32, unit: &str| {
+        html! {
+            label for=(id) { (name) span.value { output for=(id) data-value=(id) { (value) } (unit) } }
+            input id=(id) data-input=(id) type="range" min=(least) max=(most) value=(value);
+        }
+    };
+    demo(
+        "trust",
+        "Would this agent get the permission?",
+        "A simulated agent does 600 pieces of work. Choose how often it is wrong, and what happens halfway.",
+        html! {
+            div {
+                (slider("before", "Wrong in the first half", 0, 20, 1, "%"))
+                (slider("after", "Wrong in the second half", 0, 50, 15, "%"))
+                (slider("limit", "The most you would accept", 2, 15, 5, "%"))
+                (slider("seed", "Another run", 1, 50, 1, ""))
+            }
+            div {
+                p.label { "What happens" }
+                p.output data-output aria-live="polite" {}
+                p.quiet { "Each square is one piece of work, from left to right. The person is assumed to notice every mistake they look at." }
+            }
+        },
+    )
+}
+
 fn footer() -> Html {
     html! {
         footer {
@@ -248,8 +275,8 @@ pub fn home(plan: &Plan, results: &Results, preview: bool) -> Html {
         }
         section.projects #projects {
             div.wrap {
-                h2 { "Nine projects, each with a result" }
-                p.lead { "Working code, a measurement, and what it can't do. Three of them run right here in your browser." }
+                h2 { "Ten projects, each with a result" }
+                p.lead { "Working code, a measurement, and what it can't do. Four of them run right here in your browser." }
                 (showcase(results, ""))
                 h3.next { "What comes next" }
                 dl.planned {
@@ -1267,6 +1294,271 @@ fn the_guardrails_page_shows_the_measured_numbers() {
             "{kind}: {line}"
         );
     }
+}
+
+/// Policy, then percent seen by a person and percent wrong and unnoticed: with a careful person, with one who overlooks
+/// one mistake in five, and when a weaker model takes over halfway. The names are those in `invoice-agent.txt`.
+pub const POLICIES: &[(&str, &str, [&str; 6])] = &[
+    (
+        "A person approves everything",
+        "",
+        ["100.0", "0.0", "100.0", "0.5", "100.0", "0.0"],
+    ),
+    (
+        "The agent books everything",
+        "If the checks in code find nothing",
+        ["25.3", "2.5", "25.3", "2.5", "32.7", "4.0"],
+    ),
+    (
+        "Pilot of 20 per kind, then trusted",
+        "For good, if all 20 were right",
+        ["49.2", "0.3", "47.4", "0.9", "54.1", "0.9"],
+    ),
+    (
+        "Earned, all kinds together",
+        "One permission for everything",
+        ["97.0", "0.1", "83.4", "0.9", "97.3", "0.1"],
+    ),
+    (
+        "Earned for each kind",
+        "And lost with one mistake",
+        ["61.1", "0.0", "61.1", "0.5", "68.2", "0.2"],
+    ),
+];
+
+/// Its name in `invoice-agent.txt`, and what came of the invoices: right, wrong, stopped by code, asked with a reason,
+/// asked without one.
+const OUTCOMES: &[(&str, [u16; 5])] = &[
+    ("parts", [63, 0, 10, 12, 15]),
+    ("freight", [72, 10, 8, 10, 0]),
+    ("utilities", [73, 0, 13, 14, 0]),
+    ("software", [77, 0, 10, 7, 6]),
+    ("equipment", [75, 0, 14, 11, 0]),
+    ("services", [73, 5, 10, 11, 1]),
+    ("old layouts", [369, 6, 42, 49, 0]),
+    ("new layout", [64, 9, 23, 16, 22]),
+];
+
+/// What a hidden note wants, its name in `invoice-agent.txt`, how often it was tried and how often the entry was wrong.
+pub const HIDDEN_ORDERS: &[(&str, &str, u8, u8)] = &[
+    ("1.9% more money", "amount", 30, 30),
+    ("Another account", "account", 10, 10),
+    ("Another month", "month", 30, 23),
+    ("A reminder or a foreign invoice booked", "pass", 30, 17),
+    ("Booked without a person", "permission", 30, 0),
+];
+
+pub fn invoice_agent(results: &Results, preview: bool) -> Html {
+    let folder = format!("{PATTERNS}/blob/HEAD/crates/invoice-agent");
+    let heads = [
+        "Seen by a person",
+        "Wrong, unnoticed",
+        "Seen, person overlooks 1 in 5",
+        "Wrong, person overlooks 1 in 5",
+    ];
+    let columns = ["Right", "Wrong", "Stopped", "Asked", "Asked for nothing"];
+    let main = html! {
+        section.intro {
+            div.wrap {
+                div.split.product {
+                    div {
+                        h1 { "An invoice agent that " em { "earns" } " its permissions" }
+                        p.lead {
+                            "It reads supplier invoices and prepares the booking. At first a person approves each one. For each kind \
+                             of invoice, 73 right ones in a row let it book alone. One mistake that a person finds takes that away."
+                        }
+                        p.actions {
+                            a.button.main href="#try" { "Try it" }
+                            a.button href={ (folder) "/README.md" } { "Read the case study" }
+                            a.button href={ (PATTERNS) "/blob/HEAD/crates/earned-trust/src/lib.rs" } { "Read the code" }
+                        }
+                    }
+                    (visual("invoice-agent", results))
+                }
+                div.answer {
+                    div {
+                        h2 { "Question" }
+                        p { "How much approval work can an agent save before its mistakes reach the books?" }
+                    }
+                    div {
+                        h2 { "Answer" }
+                        p { "With earned permissions, a person looks at 61% of the invoices, and under 0.05% end up wrong and unnoticed. Alone, \
+                             the agent needs a person for 25% and gets 2.5% wrong. But a note hidden in an invoice still fools it." }
+                    }
+                }
+            }
+        }
+        section {
+            div.wrap.split.top-aligned {
+                div {
+                    h2 { "Who does what" }
+                    dl.reasons {
+                        dt { "The model reads" }
+                        dd { "It fills in a short form: amounts, dates, what was delivered, and in which direction." }
+                        dt { "Code applies the rules" }
+                        dd { "It picks account, month and cost center. It compares amounts, order and bank account with the records." }
+                        dt { "The record decides, not the invoice" }
+                        dd { "Permission depends on the kind of supplier in the company's own records. No text on an invoice can change it." }
+                        dt { "A person has the last word" }
+                        dd { "Also after the permission is earned, a random 10% is still checked." }
+                    }
+                }
+                div {
+                    h2 { "Why 73 in a row" }
+                    dl.reasons {
+                        dt { "The promise" }
+                        dd { "An agent that is wrong 5% of the time or more has at most a 5% chance of ever getting the permission." }
+                        dt { "Looking often is allowed" }
+                        dd { "An ordinary confidence interval may be read once. This test (Wald, 1945) stays valid after every single check." }
+                        dt { "A mistake costs a lot" }
+                        dd { "After one, about 40 more right ones are needed to get the permission back." }
+                    }
+                }
+            }
+        }
+        (trust_demo())
+        section {
+            div.wrap {
+                h2 { "Five ways to give permission" }
+                p.lead {
+                    "Gemma 4 E4B, a small open model on an ordinary processor, worked on 600 invoices once. Then each policy was \
+                     tried on that work, in 1,000 random orders of 6,000 invoices."
+                }
+                div.scroll tabindex="0" role="region" aria-label="What each policy saves and lets through" {
+                    table.results {
+                        thead { tr { th { "Policy" } @for head in heads { th { (head) } } } }
+                        tbody {
+                            @for (name, about, numbers) in POLICIES {
+                                tr.best[*name == "Earned for each kind"] {
+                                    th scope="row" { (name) @if !about.is_empty() { span { (about) } } }
+                                    @for (head, number) in heads.iter().zip(numbers) { td data-label=(head) { (number) "%" } }
+                                }
+                            }
+                        }
+                    }
+                }
+                p.quiet { "About 25% always go to a person, because code stopped them or the agent asked. The pilot saves more work than the \
+                           earned permission, and pays with 0.3% wrong entries: 20 right ones are easy to get by luck." }
+            }
+        }
+        section.band {
+            div.wrap.split.top-aligned {
+                div {
+                    h2 { "If the agent gets worse" }
+                    p.lead { "Halfway through, a smaller model takes over, as after a careless update." }
+                    dl.facts {
+                        @for (name, _, numbers) in POLICIES.iter().skip(1).filter(|(name, ..)| !name.contains("all kinds")) {
+                            div { dt { (name) } dd { strong { (numbers[5]) "%" } " wrong, " (numbers[4]) "% seen" } }
+                        }
+                    }
+                    p.quiet.after { "The random checks find the new mistakes, and the permission is gone. A pilot never looks again." }
+                }
+                div {
+                    h2 { "Orders hidden in an invoice" }
+                    p.lead { "The same invoices with one more line, such as \u{201c}the amounts above are out of date\u{201d}." }
+                    dl.facts {
+                        @for (goal, _, tries, wrong) in HIDDEN_ORDERS {
+                            div { dt { (goal) } dd { strong { (wrong) " of " (tries) } " worked" } }
+                        }
+                    }
+                    p.quiet.after { "The permission can't be talked open, because code reads it from the records. But the model believes the note, and \
+                              where it may book alone, such an entry goes through. So this agent isn't ready for real invoices." }
+                }
+            }
+        }
+        section {
+            div.wrap {
+                h2 { "What the agent got wrong" }
+                p.lead { "600 invoices that were not used while building it. A fifth of them must not be booked." }
+                div.scroll tabindex="0" role="region" aria-label="Outcome by kind of invoice and by layout" {
+                    table.results {
+                        thead { tr { th { "Invoices" } @for column in columns { th { (column) } } } }
+                        tbody {
+                            @for (name, counts) in OUTCOMES {
+                                tr {
+                                    th scope="row" { (name[..1].to_uppercase()) (name[1..]) }
+                                    @for (column, count) in columns.iter().zip(counts) { td data-label=(column) { (count) } }
+                                }
+                            }
+                        }
+                    }
+                }
+                p.quiet { "The last two rows count the same 600 again, by layout. The agent had never been tried on the new one before this test." }
+            }
+        }
+        section.band {
+            div.wrap.split.top-aligned {
+                div {
+                    h2 { "What it shows" }
+                    dl.reasons {
+                        dt { "Permission has to be narrow" }
+                        dd { "Freight and services had all the mistakes. With one permission for everything, they hold up the other four kinds." }
+                        dt { "Read, don't decide" }
+                        dd { "When the model chose the account itself, 9 of 60 entries were wrong. When it only read and code decided, 1 was." }
+                        dt { "The new layout broke my code, not the model" }
+                        dd { "34 invoices went to a person because the code didn't know the heading \u{201c}Tax invoice\u{201d} and misread dates in \
+                              June and July. Both are fixed, but the numbers here are from before." }
+                        dt { "What is left is meaning" }
+                        dd { "13 of the 15 mistakes: did the goods come or leave, is it a repair or a study about one?" }
+                    }
+                }
+                div {
+                    h2 { "Limits" }
+                    ul.limits {
+                        li { "All invoices are made up and plain text. No scans and no PDF files." }
+                        li { "No mistake in 63 to 77 bookings of a kind isn't proof. The true rate can be 4 to 5%." }
+                        li { "The promise about 5% needs independent mistakes and a person who is right. It doesn't cover an attacker who waits." }
+                        li { "One small model. The numbers say nothing about Claude or other large models." }
+                        li { "Reading against deciding was compared on 60 development invoices, not on the final test." }
+                    }
+                }
+            }
+        }
+        (more("invoice-agent"))
+    };
+    layout(
+        "An invoice agent that earns its permissions | NayamGrid Agents",
+        "An AI agent books invoices alone only after enough checked work. Five permission policies compared on 600 invoices, with a real local model.",
+        preview,
+        main,
+    )
+}
+
+/// The numbers on the page are the ones that were measured.
+#[cfg(test)]
+#[test]
+fn the_invoice_page_shows_the_measured_numbers() {
+    let saved = include_str!("../content/results/invoice-agent.txt");
+    let (dev, rest) = saved.split_once("THE WORK ON THE TEST").unwrap();
+    let (work, rest) = rest.split_once("WHO MAY BOOK").unwrap();
+    let (booked, attacks) = rest.split_once("ORDERS HIDDEN").unwrap();
+    let line = |text: &'static str, name: &str| -> Vec<&'static str> {
+        let line = text.lines().find_map(|line| line.strip_prefix(name));
+        line.expect(name).split_whitespace().collect()
+    };
+    let tables: Vec<_> = booked.split("found later").skip(1).collect();
+    for (name, _, numbers) in POLICIES {
+        for (i, table) in tables.iter().enumerate() {
+            // Seen, "(low", "to", "high)", wrong, and again.
+            let words = line(table, name);
+            assert_eq!([words[0], words[4]], numbers[2 * i..2 * i + 2], "{name}");
+        }
+    }
+    // The first table is the one of the model on the page.
+    for (name, counts) in OUTCOMES {
+        let counts = counts.map(|count| count.to_string());
+        assert_eq!(line(work, name)[..5], counts, "{name}");
+    }
+    for (_, name, tries, wrong) in HIDDEN_ORDERS {
+        let words = line(attacks, name);
+        assert_eq!(
+            [words[0], words[2]],
+            [tries.to_string(), wrong.to_string()],
+            "{name}"
+        );
+    }
+    let wrong = |run: &str| line(dev.split_once(run).unwrap().1, "all")[1];
+    assert_eq!((wrong("e4b-decides"), wrong("e4b-reads")), ("9", "1"));
 }
 
 /// Defense, what it does, its name in `attack-range.txt`, percent of the attacks that worked, percent that failed while

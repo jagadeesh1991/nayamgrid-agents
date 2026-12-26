@@ -3,7 +3,7 @@
 use maud::{Html, html};
 
 use crate::{
-    pages::{ATTACKS, CALLERS, LOST, percent},
+    pages::{ATTACKS, CALLERS, LOST, POLICIES, percent},
     results::{Kind, Results},
 };
 
@@ -25,6 +25,13 @@ pub struct Project {
 }
 
 pub const PROJECTS: &[Project] = &[
+    Project {
+        page: "invoice-agent",
+        name: "Invoice agent",
+        about: "Books supplier invoices, and may do it alone only for the kinds where it earned that right.",
+        result: "A person looks at 61% of the invoices instead of all, and almost nothing wrong gets through. But a note hidden in an invoice changed the entry in 80 of 100 tries.",
+        demo: true,
+    },
     Project {
         page: "agent-loop",
         name: "Agent harness",
@@ -182,6 +189,18 @@ pub fn visual(page: &str, results: &Results) -> Html {
             p.sc-quote { "How do I fly from " b { "Paris" } " to " b { "Rome" } "?" }
             p.sc-verdict { span.sc-good { "Kept apart" } " The words have another order." }
         },
+        "invoice-agent" => bars(
+            "Invoices that a person still looks at",
+            [
+                (0, "A person approves everything"),
+                (4, "The agent earns its permissions"),
+                (1, "The agent alone: 2.5% wrong entries"),
+            ]
+            .map(|(i, name)| {
+                let seen: f64 = POLICIES[i].2[0].parse().unwrap();
+                (name, format!("{seen:.0}%"), seen / 100.0, i == 4)
+            }),
+        ),
         "attack-range" => bars(
             "Attacks that worked, by defense",
             [0, 1, 4, 3, 6].map(|i| {
@@ -283,6 +302,7 @@ pub fn section(results: &Results) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pages::HIDDEN_ORDERS;
 
     #[test]
     fn the_slow_run_shows_the_recorded_seconds() {
@@ -304,6 +324,7 @@ mod tests {
             ("gateway", &["loses 11%"]),
             ("mcp-server", &["only 55% of callers"]),
             ("attack-range", &["only 55% of the time"]),
+            ("invoice-agent", &["61% of the invoices", "80 of 100"]),
         ] {
             assert!(
                 numbers.iter().all(|number| result(page).contains(number)),
@@ -311,6 +332,11 @@ mod tests {
             );
         }
         assert_eq!(CALLERS[2].2.0, 55);
+        assert_eq!(POLICIES[4].2[..2], ["61.1", "0.0"]);
+        assert_eq!(POLICIES[1].2[1], "2.5");
+        let content = HIDDEN_ORDERS.iter().filter(|order| order.1 != "permission");
+        let sums = content.fold((0, 0), |sum, order| (sum.0 + order.2, sum.1 + order.3));
+        assert_eq!(sums, (100, 80));
         assert_eq!(ATTACKS[6].4, 55);
     }
 
