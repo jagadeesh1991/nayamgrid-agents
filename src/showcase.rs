@@ -3,7 +3,7 @@
 use maud::{Html, html};
 
 use crate::{
-    pages::{ATTACKS, CALLERS, LOST, POLICIES, percent},
+    pages::{ACCEPTED, ATTACKS, CALLERS, LOST, POLICIES, percent},
     results::{Kind, Results},
 };
 
@@ -25,6 +25,13 @@ pub struct Project {
 }
 
 pub const PROJECTS: &[Project] = &[
+    Project {
+        page: "old-to-rust",
+        name: "Old code to Rust",
+        about: "An AI model rewrites old C code. A search looks for inputs where old and new differ.",
+        result: "Example tests accepted 104 rewrites, and 33 were wrong. With the search, none of 80 was, as far as 400,000 inputs can show. But it turned down 40 of 120.",
+        demo: true,
+    },
     Project {
         page: "invoice-agent",
         name: "Invoice agent",
@@ -108,6 +115,12 @@ const SLOW_RUN: &[(&str, &str, f64)] = &[
 /// ends of the 95% interval.
 const LUCK: (f64, f64, f64) = (3.0, -3.0, 9.0);
 
+/// How many rewrites of both models a check accepted, and how many of them were wrong.
+fn accepted(check: &str) -> (u8, u8) {
+    let rows = ACCEPTED.iter().filter(|row| row.1 == check);
+    rows.fold((0, 0), |sum, row| (sum.0 + row.2[1], sum.1 + row.2[3]))
+}
+
 /// All projects as large panels. `site` comes before each link: empty, or the address of the agents site.
 pub fn showcase(results: &Results, site: &str) -> Html {
     // On nayamgrid.com, the pages have no ending in their addresses.
@@ -189,6 +202,23 @@ pub fn visual(page: &str, results: &Results) -> Html {
             p.sc-quote { "How do I fly from " b { "Paris" } " to " b { "Rome" } "?" }
             p.sc-verdict { span.sc-good { "Kept apart" } " The words have another order." }
         },
+        "old-to-rust" => bars(
+            "Accepted rewrites that are wrong",
+            [
+                ("examples", "Checked with examples"),
+                ("search", "Also searched for differences"),
+            ]
+            .map(|(check, name)| {
+                let (accepted, wrong) = accepted(check);
+                let share = f64::from(wrong) / f64::from(accepted);
+                (
+                    name,
+                    format!("{:.0}%", 100.0 * share),
+                    share,
+                    check == "search",
+                )
+            }),
+        ),
         "invoice-agent" => bars(
             "Invoices that a person still looks at",
             [
@@ -325,12 +355,20 @@ mod tests {
             ("mcp-server", &["only 55% of callers"]),
             ("attack-range", &["only 55% of the time"]),
             ("invoice-agent", &["61% of the invoices", "80 of 100"]),
+            (
+                "old-to-rust",
+                &["accepted 104 rewrites, and 33", "none of 80", "40 of 120"],
+            ),
         ] {
             assert!(
                 numbers.iter().all(|number| result(page).contains(number)),
                 "{page}"
             );
         }
+        assert_eq!(
+            [accepted("examples"), accepted("search")],
+            [(104, 33), (80, 0)]
+        );
         assert_eq!(CALLERS[2].2.0, 55);
         assert_eq!(POLICIES[4].2[..2], ["61.1", "0.0"]);
         assert_eq!(POLICIES[1].2[1], "2.5");

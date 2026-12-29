@@ -123,7 +123,7 @@ fn more(page: &str) -> Html {
 fn demo(kind: &str, title: &str, lead: &str, form: Html) -> Html {
     html! {
         section.band.try #try {
-            div.wrap data-demo=(kind) {
+            div.wrap data-demo=(kind) data-engine=(if kind == "rewrite" { "rewrite.wasm" } else { "demo.wasm" }) {
                 h2 { (title) }
                 p.lead { (lead) }
                 p.quiet data-note { "The demo needs JavaScript and WebAssembly." }
@@ -231,6 +231,47 @@ fn trust_demo() -> Html {
     )
 }
 
+/// Rewrites from the test that passed the examples: the name in the engine, and what to look for.
+const REWRITES: &[(&str, &str)] = &[
+    ("loan_rate", "Monthly payment of a loan"),
+    ("interest", "Interest on an account"),
+    ("discount", "Price after discount"),
+    ("weekday", "Weekday of a date"),
+];
+
+fn rewrite_demo() -> Html {
+    demo(
+        "rewrite",
+        "Catch the wrong rewrite",
+        "An AI model wrote these four, and all passed the example tests. Each has a mistake. Can you see it before the search does?",
+        html! {
+            div {
+                label for="program" { "Old program" }
+                select #program data-input="program" {
+                    @for (id, name) in REWRITES { option value=(id) { (name) } }
+                }
+                label for="tries" { "Inputs to try" output for="tries" data-value="tries" { "300" } }
+                input #tries data-input="tries" type="range" min="20" max="2000" step="20" value="300";
+                label for="seed" { "Other random numbers" output for="seed" data-value="seed" { "1" } }
+                input #seed data-input="seed" type="range" min="1" max="50" value="1";
+            }
+            div {
+                p.label { "Who notices?" }
+                p.output data-output aria-live="polite" {}
+                p.quiet { "Both programs really run here, as WebAssembly inside WebAssembly." }
+            }
+            div {
+                p.label #old-name { "Old, in C" }
+                pre.listing tabindex="0" role="region" aria-labelledby="old-name" { code #old-code {} }
+            }
+            div {
+                p.label #new-name { "New, in Rust, by the model" }
+                pre.listing tabindex="0" role="region" aria-labelledby="new-name" { code #new-code {} }
+            }
+        },
+    )
+}
+
 fn footer() -> Html {
     html! {
         footer {
@@ -275,8 +316,8 @@ pub fn home(plan: &Plan, results: &Results, preview: bool) -> Html {
         }
         section.projects #projects {
             div.wrap {
-                h2 { "Ten projects, each with a result" }
-                p.lead { "Working code, a measurement, and what it can't do. Four of them run right here in your browser." }
+                h2 { "Eleven projects, each with a result" }
+                p.lead { "Working code, a measurement, and what it can't do. Five of them run right here in your browser." }
                 (showcase(results, ""))
                 h3.next { "What comes next" }
                 dl.planned {
@@ -1294,6 +1335,228 @@ fn the_guardrails_page_shows_the_measured_numbers() {
             "{kind}: {line}"
         );
     }
+}
+
+/// Model, check in the loop, then: rewrites, accepted, without a difference, wrong but accepted. From `old-to-rust.txt`.
+pub const ACCEPTED: &[(&str, &str, [u8; 4])] = &[
+    ("Gemma 4 E4B", "examples", [60, 55, 39, 16]),
+    ("Gemma 4 E4B", "search", [60, 45, 45, 0]),
+    ("Gemma 4 E2B", "examples", [60, 49, 32, 17]),
+    ("Gemma 4 E2B", "search", [60, 35, 35, 0]),
+];
+
+/// A search, its name in `old-to-rust.txt`, and the share of planted mistakes that it found.
+pub const SEARCHES: &[(&str, &str, &str)] = &[
+    ("5 ordinary examples", "5 ordinary examples", "60.8"),
+    ("100 random inputs", "100 random inputs", "78.8"),
+    ("10,000 random inputs", "10,000 random inputs", "91.3"),
+    ("1,000 steered inputs", "1,000 steered inputs", "97.3"),
+    ("10,000 steered inputs", "10,000 steered by both", "99.3"),
+];
+
+/// What was wrong in the accepted rewrites of the larger model, and how many of them had it.
+const MISTAKES: &[(&str, &str, u8)] = &[
+    (
+        "Repaired something in silence",
+        "An odd result for early dates came out \u{201c}as it should be\u{201d}",
+        6,
+    ),
+    (
+        "Took a character for unsigned",
+        "Above 127, the old program sees a negative number",
+        3,
+    ),
+    (
+        "Rounded differently",
+        "Whole numbers where the old code used decimals",
+        3,
+    ),
+    (
+        "Missed very large numbers",
+        "A crash where the old code wraps around",
+        2,
+    ),
+    (
+        "Forgot a missing break",
+        "Group C also gets the discount of group B",
+        1,
+    ),
+    (
+        "Didn't use its own variable",
+        "The interest in the demo above",
+        1,
+    ),
+];
+
+pub fn old_to_rust(results: &Results, preview: bool) -> Html {
+    let folder = format!("{PATTERNS}/blob/HEAD/crates/old-to-rust");
+    let heads = [
+        "Rewrites",
+        "Accepted",
+        "No difference",
+        "Wrong, but accepted",
+    ];
+    let main = html! {
+        section.intro {
+            div.wrap {
+                div.split.product {
+                    div {
+                        h1 { "Old code to Rust, " em { "with evidence" } }
+                        p.lead {
+                            "An AI model rewrites old finance code from C to Rust. Then both versions run on thousands of inputs. \
+                             Any difference goes back to the model, and code decides what is accepted."
+                        }
+                        p.actions {
+                            a.button.main href="#try" { "Try it" }
+                            a.button href={ (folder) "/README.md" } { "Read the case study" }
+                            a.button href={ (folder) "/src/search.rs" } { "Read the code" }
+                        }
+                    }
+                    (visual("old-to-rust", results))
+                }
+                div.answer {
+                    div {
+                        h2 { "Question" }
+                        p { "When may a rewrite by an AI model replace the old program?" }
+                    }
+                    div {
+                        h2 { "Answer" }
+                        p { "Not when the example tests pass: 33 of 104 such rewrites were wrong. With a search for differences, 80 of 120 were \
+                             accepted, and a much longer search found nothing wrong with them. The other 40 need a person." }
+                    }
+                }
+            }
+        }
+        (rewrite_demo())
+        section {
+            div.wrap.split.top-aligned {
+                div {
+                    h2 { "Who does what" }
+                    dl.reasons {
+                        dt { "The model writes" }
+                        dd { "It must also keep what looks wrong in the old code, because other systems rely on it." }
+                        dt { "Both programs run in a closed box" }
+                        dd { "No files, no network, no clock, and a limited number of instructions." }
+                        dt { "Code compares" }
+                        dd { "A crash or an endless loop is an answer too." }
+                        dt { "The model hears one clear case" }
+                        dd { "This input, this old answer, your answer. It has five tries, then a person takes over." }
+                    }
+                }
+                div {
+                    h2 { "How the search steers" }
+                    dl.reasons {
+                        dt { "It watches the code" }
+                        dd { "Both compilers mark each branch and each comparison of whole numbers." }
+                        dt { "It keeps what is new" }
+                        dd { "An input that reaches a new branch, or brings two compared numbers closer together, is changed further." }
+                        dt { "It borrows from the code" }
+                        dd { "If the program compares days with 360, the search soon tries 359, 360 and 361." }
+                    }
+                }
+            }
+        }
+        section.band {
+            div.wrap {
+                h2 { "What each check lets through" }
+                p.lead {
+                    "Small open models on an ordinary processor rewrote 20 programs that weren't used while building the agent, three \
+                     times each. Then 400,000 inputs judged each accepted version."
+                }
+                div.scroll tabindex="0" role="region" aria-label="Accepted rewrites by model and check" {
+                    table.results {
+                        thead { tr { th { "Model and check" } @for head in heads { th { (head) } } } }
+                        tbody {
+                            @for (model, check, numbers) in ACCEPTED {
+                                tr.best[*check == "search"] {
+                                    th scope="row" { (model) span { @if *check == "search" { "Examples and search" } @else { "Examples only" } } }
+                                    @for (head, number) in heads.iter().zip(numbers) { td data-label=(head) { (number) } }
+                                }
+                            }
+                        }
+                    }
+                }
+                p.quiet { "The search mostly rejects and repairs little. Told what was wrong, the larger model got from 37 right rewrites to 45, \
+                           the smaller one only from 34 to 35." }
+            }
+        }
+        section {
+            div.wrap.split.top-aligned {
+                div {
+                    h2 { "What was wrong in 16 of them" }
+                    p.lead { "The larger model's rewrites that passed the examples." }
+                    dl.facts {
+                        @for (name, about, count) in MISTAKES {
+                            div { dt { (name) } dd { strong { (count) } " \u{2013} " (about) } }
+                        }
+                    }
+                    p.quiet.after { "The repairs are the dangerous ones: they look like better code." }
+                }
+                div {
+                    h2 { "How good is the search?" }
+                    p.lead { "We planted 418 small mistakes in correct versions and counted what each search found." }
+                    dl.facts {
+                        @for (name, _, share) in SEARCHES {
+                            div { dt { (name) } dd { strong { (share) "%" } } }
+                        }
+                    }
+                    p.quiet.after { "1,000 steered inputs beat 10,000 random ones. Watching the new program as well as the old one didn't help." }
+                }
+            }
+        }
+        section.band {
+            div.wrap {
+                h2 { "Limits" }
+                ul.limits {
+                    li { "No difference found is not proof. The judge is a longer search of the same kind, so both can miss the same thing." }
+                    li { "The search can't see how close two decimals are. On the development programs, a wrong rounding rule got past it." }
+                    li { "The programs are short, made up for this test, and each has a trap. They use no files and no database." }
+                    li { "The five examples are ordinary cases. A test suite with edge cases would catch more." }
+                    li { "Small models only. The numbers say nothing about Claude or other large models." }
+                    li { "We checked that the Rust does the same, not that it reads well." }
+                }
+            }
+        }
+        (more("old-to-rust"))
+    };
+    layout(
+        "Old code to Rust, with evidence | NayamGrid Agents",
+        "An AI model rewrites old C code in Rust, and a search looks for inputs where the two differ. Of 104 rewrites that passed example tests, 33 were wrong.",
+        preview,
+        main,
+    )
+}
+
+/// The numbers on the page are the ones that were measured.
+#[cfg(test)]
+#[test]
+fn the_rewrite_page_shows_the_measured_numbers() {
+    let saved = include_str!("../content/results/old-to-rust.txt");
+    let words = |text: &'static str, name: &str| -> Vec<&'static str> {
+        let line = text.lines().find_map(|line| line.strip_prefix(name));
+        line.expect(name).split_whitespace().collect()
+    };
+    let after = |title: &str| saved.split_once(title).expect(title).1;
+    let planted = after("PLANTED MISTAKES, TEST PROGRAMS");
+    assert!(planted.contains("418 of them change an answer"));
+    for (_, name, share) in SEARCHES {
+        assert_eq!(words(planted, name)[1], format!("{share}%"), "{name}");
+    }
+    for (model, check, numbers) in ACCEPTED {
+        let run = after(&format!(
+            "AGENT: {}\n",
+            model.to_lowercase().replace(' ', "-")
+        ));
+        // Rewrites, first version right, accepted, no difference, wrong.
+        let words = words(run, check);
+        let numbers = numbers.map(|number| number.to_string());
+        assert_eq!([words[0], words[2], words[3], words[4]], numbers, "{model}");
+    }
+    for (model, right) in [("e4b", ["37", "45"]), ("e2b", ["34", "35"])] {
+        let words = words(after(&format!("AGENT: gemma-4-{model}\n")), "search");
+        assert_eq!([words[1], words[3]], right, "{model}");
+    }
+    assert_eq!(MISTAKES.iter().map(|m| m.2).sum::<u8>(), ACCEPTED[0].2[3]);
 }
 
 /// Policy, then percent seen by a person and percent wrong and unnoticed: with a careful person, with one who overlooks

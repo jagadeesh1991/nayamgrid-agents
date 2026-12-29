@@ -4,7 +4,7 @@ The site for a public reference on building software with AI agents. It is live 
 [agents.nayamgrid.com](https://agents.nayamgrid.com). Each module page asks one question, shows a run step by step, and gives the
 result and its limits.
 
-> **Status.** The start page and nine subject pages are live: agent loop, attack range, code search as an MCP server, LLM gateway, semantic cache, guardrails, tracing,
+> **Status.** The start page and eleven subject pages are live: old code to Rust, invoice agent, agent loop, attack range, code search as an MCP server, LLM gateway, semantic cache, guardrails, tracing,
 > finding code (RAG), and evals.
 
 ## What makes it different from a slide deck
@@ -13,8 +13,8 @@ result and its limits.
   came back. The runs are produced by [`rust-agent-harness`](https://github.com/jagadeesh1991/rust-agent-harness).
 - **Measured results.** Tables are generated from the result files of
   [`agent-patterns`](https://github.com/jagadeesh1991/agent-patterns), and tests check the numbers in the text.
-- **Live demos.** Three engines of `agent-patterns` run in the browser as WebAssembly: guardrails, the regression gate, and the
-  word check of the semantic cache. What a visitor types stays there.
+- **Live demos.** Five engines of `agent-patterns` run in the browser as WebAssembly: guardrails, the regression gate, the
+  word check of the semantic cache, earned permissions, and the search for differences between old and new code. What a visitor types stays there.
 - **It says what is real.** If a person wrote the model's replies, the page shows that above the replay. A
   test fails if the notice is missing.
 - **Nothing to attack or pay for.** The result is static files. No server code, no API key, no model calls.
@@ -48,14 +48,16 @@ flowchart LR
 | `src/results.rs`, `content/results/` | Measured results, copied from `agent-patterns` |
 | `src/plan.rs`, `content/plan.toml` | The coverage map |
 | `src/showcase.rs`, `static/showcase.css` | The project panels, shared with nayamgrid.com: `cargo run -- --section` prints its section |
-| `static/demo.wasm`, `static/demo.js` | The live demos. Built in `agent-patterns` from `crates/browser-demo` |
+| `static/demo.wasm`, `static/rewrite.wasm`, `static/demo.js` | The live demos. The second engine holds an interpreter and is twice as large, so only its own page loads it. Built in `agent-patterns` from `crates/browser-demo` |
 | `static/replay.js` | Step through a replay with buttons or arrow keys |
 | `static/site.css` | The NayamGrid look |
 
-To renew `demo.wasm`, in `agent-patterns`:
+To renew both engines, in `agent-patterns`:
 
 ```sh
 RUSTFLAGS="--remap-path-prefix=$HOME=~" cargo build --profile wasm --target wasm32-unknown-unknown -p browser-demo
+cp target/wasm32-unknown-unknown/wasm/browser_demo.wasm ../nayamgrid-agents/static/rewrite.wasm
+RUSTFLAGS="--remap-path-prefix=$HOME=~" cargo build --profile wasm --target wasm32-unknown-unknown -p browser-demo --no-default-features
 cp target/wasm32-unknown-unknown/wasm/browser_demo.wasm ../nayamgrid-agents/static/demo.wasm
 ```
 

@@ -37,6 +37,7 @@ modules = [
   { id = "C4", name = "Long runs", question = "Does it finish after being killed?", status = "planned" },
   { id = "C5", name = "Human control", question = "Is every change gated?", status = "planned" },
   { id = "C6", name = "Agent instructions", question = "Do they help, and what do they cost?", status = "planned" },
+  { id = "C7", name = "Code migration", question = "When may a rewrite be accepted?", status = "done", page = "old-to-rust.html" },
 ]
 
 [[area]]

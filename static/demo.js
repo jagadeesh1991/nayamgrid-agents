@@ -1,4 +1,4 @@
-// Runs one of the Rust engines in demo.wasm on what the visitor enters.
+// Runs one of the Rust engines on what the visitor enters.
 for (const demo of document.querySelectorAll("[data-demo]")) start(demo);
 
 async function start(demo) {
@@ -8,7 +8,7 @@ async function start(demo) {
   let ask;
   try {
     note.textContent = "Loading the engine…";
-    const file = await fetch("demo.wasm");
+    const file = await fetch(demo.dataset.engine);
     if (!file.ok) throw new Error(file.status);
     ask = engine((await WebAssembly.instantiate(await file.arrayBuffer(), {})).instance.exports);
   } catch {
@@ -72,6 +72,15 @@ function squares(steps) {
 }
 
 const views = {
+  rewrite({ old, new: rewritten, found }, { tries }) {
+    document.querySelector("#old-code").textContent = old;
+    document.querySelector("#new-code").textContent = rewritten;
+    const names = ["5 ordinary examples", `${tries} random inputs`, `${tries} steered inputs`];
+    return found.flatMap((hit, i) => [
+      element("strong", hit ? `Caught by ${names[i]}` : `Passed ${names[i]}`, hit ? "good" : "bad"),
+      hit ? `Input ${hit.tried} differed. The simplest case: ${hit.input}\nOld answer ${hit.old}, new answer ${hit.new}.` : "No difference seen. The rewrite is still wrong.",
+    ]);
+  },
   trust({ steps, first }) {
     const count = (letters) => [...steps].filter((step) => letters.includes(step)).length;
     const [alone, missed, caught] = [count("aA"), count("A"), count("CS")];

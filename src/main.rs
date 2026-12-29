@@ -21,6 +21,7 @@ const STATIC_FILES: &[(&str, &[u8])] = &[
     ("replay.js", include_bytes!("../static/replay.js")),
     ("demo.js", include_bytes!("../static/demo.js")),
     ("demo.wasm", include_bytes!("../static/demo.wasm")),
+    ("rewrite.wasm", include_bytes!("../static/rewrite.wasm")),
     ("favicon.svg", include_bytes!("../static/favicon.svg")),
     ("_headers", include_bytes!("../static/_headers")),
     (
@@ -110,6 +111,10 @@ fn render(preview: bool) -> Result<Vec<File>, Box<dyn Error>> {
         (
             "guardrails.html",
             page(pages::guardrails(&retrieval, preview)),
+        ),
+        (
+            "old-to-rust.html",
+            page(pages::old_to_rust(&retrieval, preview)),
         ),
         (
             "invoice-agent.html",
